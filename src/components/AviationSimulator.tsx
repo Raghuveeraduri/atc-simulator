@@ -165,11 +165,11 @@ function getFlightScript(config: {
     },
     pushback: {
       phase: 'pushback',
-      atcCall: `${callsign}, Ground, pushback approved, face South.`,
-      meaning: "Ground Control permits you to push back from the gate, and directs you to align the nose of the plane facing South.",
-      action: "Read back the pushback clearance and direction of push.",
-      expectedReadback: `Pushback approved, face South, ${callsign}.`,
-      expectedKeywords: ['pushback', 'approved', 'south'],
+      atcCall: `${callsign}, Ground, pushback confirmed, facing North East. Contact Ground when ready.`,
+      meaning: "Ground Control confirms your pushback facing North East, and directs you to notify them when you are ready to begin pushback.",
+      action: "Acknowledge the confirmation and report that you are ready for pushback.",
+      expectedReadback: `Ground, ${callsign}, ready for pushback.`,
+      expectedKeywords: ['ground', 'ready', 'pushback'],
       terminology: [
         { term: "Pushback", explanation: "Moving the aircraft backward away from a gate or parking position using a tug vehicle.", importance: "important" }
       ],
@@ -177,11 +177,11 @@ function getFlightScript(config: {
     },
     taxi_out: {
       phase: 'taxi_out',
-      atcCall: `${callsign}, Ground, taxi to Runway ${rwyDep} via ${taxiwayName.toLowerCase()}, ${holdShortName.toLowerCase()}.`,
-      meaning: `Ground Control permits you to taxi to your departure runway using path '${taxiwayName}', but you must stop before crossing ${crossName}.`,
-      action: "Read back the taxi route and the hold short instruction. Hold short instructions are mandatory readbacks!",
-      expectedReadback: `Taxi to Runway ${rwyDep} via ${taxiwayName.replace('Taxiway ', '')}, ${holdShortName}, ${callsign}.`,
-      expectedKeywords: ['taxi', rwyDep, taxiwayName.replace('Taxiway ', '').toLowerCase(), 'hold short'],
+      atcCall: `${callsign}, Ground, starting push and engine start approved. Taxi to Runway ${rwyDep} via ${taxiwayName.toLowerCase()}, ${holdShortName.toLowerCase()}.`,
+      meaning: `Ground approves starting your pushback and engine starts, then instructs you to taxi to Runway ${rwyDep} via ${taxiwayName} holding short of ${crossName}.`,
+      action: "Read back starting push and engine start instructions, taxi route, and hold short restriction.",
+      expectedReadback: `Starting push and engines, taxi to Runway ${rwyDep} via ${taxiwayName.replace('Taxiway ', '')}, ${holdShortName}, ${callsign}.`,
+      expectedKeywords: ['push', 'engines', 'taxi', rwyDep, taxiwayName.replace('Taxiway ', '').toLowerCase(), 'hold short'],
       terminology: [
         { term: "Hold Short", explanation: "An instruction telling the pilot to stop completely before reaching a runway line. Do not cross without explicit permission.", importance: "critical" }
       ],

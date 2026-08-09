@@ -129,7 +129,7 @@ export const LESSONS: Lesson[] = [
         },
         {
           title: 'Listen Before You Speak',
-          body: 'Before transmitting on any frequency:\n\n1. **Listen for 2-3 seconds** — make sure nobody else is talking\n2. **Don\'t "step on" other transmissions** — if two people transmit at the same time, neither message gets through\n3. **Wait for a gap** in busy communications\n\nThis is called "radio discipline" and it\'s one of the hallmarks of a professional pilot.',
+          body: 'Before transmitting on any frequency:\n\n1. **Listen for 2-3 seconds** — make sure nobody else is talking\n2. **Don\'t "step on" other transmissions** — if two people transmit at the same time, neither message gets through\n3. **Wait for a gap** in busy communications\n\nThis is called "radio discipline" and it\'s one of the hallmarks of a professional pilot.\n\nAt busy airports, there may be multiple concurrent communications happening in the background, requiring pilots to stay focused and tune in specifically to their own callsign. To handle this immense volume of traffic, ATC facilities run teams of 10 to 15 controllers simultaneously at major hubs, dividing the airspace and ground areas to maintain safety.',
         },
       ],
       quizzes: [
@@ -196,6 +196,10 @@ export const LESSONS: Lesson[] = [
     content: {
       sections: [
         {
+          title: 'Before Taxi: Pushback & Engine Start Sequence',
+          body: 'Before taxiing, commercial flights require a pushback and engine start sequence, which involves a pilot\'s request, ATC confirmation, pilot\'s ready status, and ATC engine start approval with direction.\n\nStructured Example:\n- Pilot: \'Ground, Philippine Five Five Four Five, request pushback and engine start, facing northeast.\'\n- ATC: \'Philippine Five Five Four Five, pushback confirmed, facing northeast, contact ground when ready.\'\n- Pilot: \'Ground, Philippine Five Five Four Five, ready for pushback.\'\n- ATC: \'Philippine Five Five Four Five, starting push and engine start approved.\'',
+        },
+        {
           title: 'Taxi Basics',
           body: 'Taxiing is driving your aircraft on the ground. Key terms:\n\n- **Taxiway**: Paved paths connecting gates/ramps to runways (labeled A, B, C... or Alpha, Bravo, Charlie...)\n- **Ramp/Apron**: Where aircraft park at gates\n- **Hold short**: STOP before a specified point (usually a runway)\n- **Give way**: Yield to specified traffic\n- **Cross Runway XX**: Permission to taxi across a runway',
         },
@@ -212,6 +216,10 @@ export const LESSONS: Lesson[] = [
         {
           title: '⚠️ Hold Short — The Critical Instruction',
           body: '"Hold short" is the most safety-critical ground instruction. It means STOP before the specified runway. You must:\n\n1. **Read it back word for word** — this is MANDATORY\n2. **Include the runway number** in your readback\n3. **Actually stop** at the hold-short line (painted on the taxiway)\n\nRunway incursions (entering a runway without permission) are among the most dangerous events in aviation. The Tenerife disaster (1977), the worst accident in aviation history, was caused by a runway incursion. Never, ever cross a runway without explicit permission.',
+        },
+        {
+          title: 'Line Up Instructions during Taxi',
+          body: 'Under light traffic, ATC might command "taxi to [runway] and line up", allowing the pilot to enter the active runway directly without stopping at the hold-short line.',
         },
       ],
     },
@@ -318,6 +326,14 @@ export const LESSONS: Lesson[] = [
           body: 'As you descend, Center will hand you off to Approach Control:\n\n"Speedbird 123, contact Los Angeles Approach on 124.5."\n\nYour initial call to Approach:\n"Los Angeles Approach, Speedbird 123, descending through Flight Level 180, with Information Sierra."\n\nAlways include your altitude and ATIS information.',
         },
         {
+          title: 'Flight Vectors & Plan Deviations',
+          body: 'Flight vectors are heading and altitude instructions given by ATC that deviate from the pilot\'s filed flight plan. Controllers issue vectors for arrivals, traffic separation, weather avoidance, or keeping aircraft clear of military zones.',
+        },
+        {
+          title: 'Holding Patterns for Spacing',
+          body: 'Under heavy traffic conditions, ATC uses holding patterns to manage arrival spacing. A holding pattern is an oval tracking course flown over a specific fix. ATC will issue instructions like "maintain and hold [altitude]" (e.g. "maintain and hold 5000ft") to hold aircraft until the runway or approach path clears.',
+        },
+        {
           title: 'Approach Clearance',
           body: 'ATC will vector you toward the runway, then clear you for an approach:\n\n"Speedbird 123, turn left heading 010, maintain 2,000 until established on the localizer, cleared ILS Runway 25 Left approach."\n\nCritical readback items:\n- Heading (010)\n- Altitude (2,000 until established)\n- Approach type and runway (ILS 25L)\n\nThe phrase "until established" means maintain that altitude until your navigation instruments show you\'re on the approach course.',
           example: {
@@ -330,6 +346,10 @@ export const LESSONS: Lesson[] = [
         {
           title: 'Landing Clearance',
           body: 'As you get close to the runway, Tower clears you to land:\n\n"Speedbird 123, Runway 25 Left, cleared to land, wind 240 at 8."\nReadback: "Cleared to land, Runway 25 Left, Speedbird 123."\n\nAfter landing, Tower tells you to exit:\n"Speedbird 123, turn right on Alpha, contact Ground 121.65."\nReadback: "Right on Alpha, Ground 121.65, Speedbird 123."',
+        },
+        {
+          title: 'Go-Around Sequence (Pilot Initiated)',
+          body: 'A pilot initiates a go-around when they experience an unstable approach. The go-around phraseology is as follows:\n\n- Pilot: \'Going around, Philippine Five Five Four Five\'\n- ATC: \'Philippine Five Five Four Five, affirmative, climb and maintain 3500ft, contact tower 121.800 when approach established.\'\n- Pilot: \'Climb and maintain 3500ft, contact tower 121.800 when approach established, Philippine Five Five Four Five.\'',
         },
       ],
     },

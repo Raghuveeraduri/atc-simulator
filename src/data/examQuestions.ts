@@ -520,5 +520,59 @@ export const EXAM_QUESTIONS: ExamQuestion[] = [
     question: 'What phonetic alphabet word represents the letter "V"?',
     correctAnswer: 'victor',
     explanation: 'V is pronounced "Victor" in the phonetic alphabet.'
+  },
+  {
+    id: 'eq-051',
+    type: 'multiple-choice',
+    scenario: 'You are parked at the gate and ready to depart.',
+    question: 'What is the correct phraseology to request pushback and engine start from Ground Control, specifying the direction you need to face?',
+    options: [
+      'Ground, [Callsign], ready to push back and start engine facing [Direction].',
+      'Ground, [Callsign], [Gate/Location], request push and start, facing [Direction].',
+      'Ground, [Callsign], requests permission to back up and start engines to the [Direction].',
+      'Ground, pushback and start request for [Callsign] facing [Direction].'
+    ],
+    correctAnswer: 1,
+    explanation: 'The standard radio format specifies who you are calling, who you are, where you are (gate/location), and then the request ("request push and start, facing [Direction]").'
+  },
+  {
+    id: 'eq-052',
+    type: 'multiple-choice',
+    question: 'Under what conditions is a "line up and wait" (or "line up") instruction issued, and what does it authorize?',
+    options: [
+      'It authorizes the pilot to proceed onto the active runway and align on the centerline, depending on traffic conditions (such as traffic separation or light traffic) while waiting for takeoff clearance.',
+      'It authorizes the pilot to enter the runway and begin takeoff immediately if they see no traffic.',
+      'It is a taxi instruction to cross an active runway without stopping under low traffic conditions.',
+      'It requires the pilot to hold short of the active runway and wait for landing traffic to clear.'
+    ],
+    correctAnswer: 0,
+    explanation: 'A "line up and wait" instruction authorizes you to enter and align on the active runway centerline, but you must wait for explicit takeoff clearance. It is used to position aircraft for departure when takeoff clearance cannot yet be given due to traffic spacing or separation requirements.'
+  },
+  {
+    id: 'eq-053',
+    type: 'multiple-choice',
+    question: 'Which of the following describes the primary reasons Air Traffic Control (ATC) may issue radar vectors (headings) to an aircraft?',
+    options: [
+      'To sequence aircraft during busy arrivals, maintain traffic separation, assist with weather avoidance, or steer clear of restricted airspace like active military zones.',
+      'To test the aircraft\'s autopilot navigation accuracy and compass calibration.',
+      'To allow the pilot to sight-see local landmarks or save fuel by flying random flight paths.',
+      'To delegate navigation responsibility entirely back to the pilot under Visual Flight Rules.'
+    ],
+    correctAnswer: 0,
+    explanation: 'ATC issues flight vectors (specific headings) to manage traffic separation, sequence aircraft during busy arrivals, assist with weather or turbulence avoidance, and navigate around restricted areas like active military zones.'
+  },
+  {
+    id: 'eq-054',
+    type: 'multiple-choice',
+    question: 'When a pilot initiates a go-around (e.g., due to an unstable approach or runway obstruction), what is the correct standard radio phraseology to announce this to the Tower?',
+    options: [
+      'Going around, [Callsign]',
+      'Aborting landing, [Callsign]',
+      'Missed approach, [Callsign]',
+      'Climbing out, [Callsign]'
+    ],
+    correctAnswer: 0,
+    explanation: 'The correct, standard phraseology for a pilot-initiated go-around is "Going around, [Callsign]". This immediately informs Tower of the aircraft\'s intention to abort the landing and climb.'
   }
 ];
+
