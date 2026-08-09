@@ -1,0 +1,192 @@
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700;800&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --color-bg-primary: #000000;
+  --color-bg-secondary: #0a0a0a;
+  --color-bg-tertiary: #141416;
+  
+  --color-text-primary: #ffffff;
+  --color-text-secondary: #f0f0fa;
+  --color-text-muted: #8a8a8f;
+  
+  --color-primary: #ffffff;
+  --color-secondary: #000000;
+  --color-accent: #ff3b30; /* Emergency Warning Red */
+  
+  --color-atc-clearance: #ffffff;
+  --color-atc-instruction: #ffffff;
+  --color-atc-information: #8a8a8f;
+  --color-atc-warning: #ff3b30;
+  --color-atc-frequency: #ffffff;
+
+  --font-sans: 'Space Grotesk', 'Inter', sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+}
+
+/* Custom Scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #000000;
+}
+::-webkit-scrollbar-thumb {
+  background: #2a2a2f;
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #ffffff;
+}
+
+/* Base HTML & Body Styles */
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+}
+
+body {
+  background-color: #000000;
+  color: #ffffff;
+  font-family: var(--font-sans);
+}
+
+/* SpaceX Design System Utilities */
+.spacex-hairline {
+  border: 1px solid #2a2a2f;
+}
+
+.spacex-hairline-light {
+  border: 1px solid #eaeaea;
+}
+
+/* SpaceX Ghost Pill Button */
+.spacex-btn-ghost {
+  background-color: transparent;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1.2px;
+  border: 1px solid #ffffff;
+  border-radius: 9999px;
+  padding: 12px 28px;
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.spacex-btn-ghost:hover:not(:disabled) {
+  background-color: #ffffff;
+  color: #000000;
+}
+.spacex-btn-ghost:active:not(:disabled) {
+  opacity: 0.8;
+}
+
+/* SpaceX Filled Button */
+.spacex-btn-filled {
+  background-color: #ffffff;
+  color: #000000;
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1.2px;
+  border: 1px solid #ffffff;
+  border-radius: 9999px;
+  padding: 12px 28px;
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.spacex-btn-filled:hover:not(:disabled) {
+  background-color: transparent;
+  color: #ffffff;
+}
+.spacex-btn-filled:active:not(:disabled) {
+  opacity: 0.8;
+}
+
+/* SpaceX Inputs */
+.spacex-input {
+  background-color: #0a0a0a;
+  color: #ffffff;
+  border: 1px solid #2a2a2f;
+  border-radius: 4px;
+  padding: 10px 14px;
+  font-size: 14px;
+  font-family: var(--font-sans);
+  transition: border-color 0.2s;
+}
+.spacex-input:focus {
+  outline: none;
+  border-color: #ffffff;
+}
+
+/* Full-bleed Photo Section Backdrops */
+.spacex-photo-section {
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  position: relative;
+}
+
+.spacex-scrim {
+  background-color: rgba(0, 0, 0, 0.45);
+}
+
+/* Custom Micro-Animations */
+@keyframes slide-up {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-slide-up {
+  animation: slide-up 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes pulse-dot {
+  0% {
+    opacity: 0.3;
+    transform: scale(0.9);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+  100% {
+    opacity: 0.3;
+    transform: scale(0.9);
+  }
+}
+
+.pulse-telemetry-dot {
+  animation: pulse-dot 2s infinite ease-in-out;
+}
+
+@keyframes spacex-slow-pan {
+  0% {
+    transform: scale(1) translate(0px, 0px);
+  }
+  50% {
+    transform: scale(1.08) translate(-1%, -0.5%);
+  }
+  100% {
+    transform: scale(1) translate(0px, 0px);
+  }
+}
+
+.animate-spacex-pan {
+  animation: spacex-slow-pan 45s ease-in-out infinite;
+}
