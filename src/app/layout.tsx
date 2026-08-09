@@ -13,6 +13,7 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL('https://atcsimulation.vercel.app'),
   title: 'ATC Academy AI — AI-Powered Aviation Radio Trainer | Developed by Justine Lopez (@justpres)',
   description: 'Master Air Traffic Control communication with FAA/ICAO phraseology, interactive speech feedback, and crew briefings. Developed by Justine Lopez (@justpres).',
   creator: 'Justine Lopez (@justpres)',
