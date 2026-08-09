@@ -94,7 +94,8 @@ export default function LessonsView({ userProfile, onEarnXP, onBackToDashboard, 
           <div className="flex items-center justify-between border-b border-[#2a2a2f] pb-4 text-xs font-bold tracking-[1px] uppercase">
             <button 
               onClick={() => setSelectedLesson(null)}
-              className="flex items-center space-x-2 text-[#8a8a8f] hover:text-white transition-all"
+              aria-label="Back to Crew Syllabus"
+              className="flex items-center space-x-2 text-[#8a8a8f] hover:text-white transition-all spacex-focus-ring rounded-none"
             >
               <ArrowLeft className="w-4 h-4" />
               <span>Crew Syllabus</span>
@@ -217,7 +218,8 @@ export default function LessonsView({ userProfile, onEarnXP, onBackToDashboard, 
                             key={optIdx}
                             type="button"
                             onClick={() => handleSelectAnswer(quizIdx, optIdx)}
-                            className={`w-full px-4 py-3 text-left text-xs transition-all flex items-center justify-between rounded-full ${btnStyle}`}
+                            aria-label={`Option ${optIdx + 1}: ${opt}`}
+                            className={`w-full px-4 py-3 text-left text-xs transition-all flex items-center justify-between rounded-full spacex-focus-ring ${btnStyle}`}
                           >
                             <span>{opt}</span>
                             {quizSubmitted && isCorrect && <Check className="w-4 h-4 text-green-400" />}
@@ -275,7 +277,8 @@ export default function LessonsView({ userProfile, onEarnXP, onBackToDashboard, 
             </div>
             <button 
               onClick={onBackToDashboard}
-              className="text-[10px] font-bold tracking-[1.2px] uppercase border border-white/30 text-white px-4 py-2 hover:border-white transition-all bg-black/35"
+              aria-label="Exit to Dashboard"
+              className="text-[10px] font-bold tracking-[1.2px] uppercase border border-white/30 text-white px-4 py-2 hover:border-white transition-all bg-black/35 spacex-focus-ring"
             >
               Exit to Dashboard
             </button>
@@ -299,7 +302,8 @@ export default function LessonsView({ userProfile, onEarnXP, onBackToDashboard, 
             {userProfile.totalXp >= 200 ? (
               <button
                 onClick={() => setIsExamOpen(true)}
-                className="text-[10px] font-bold tracking-[1.2px] uppercase border border-red-500/50 text-red-400 px-6 py-3 hover:bg-red-500 hover:text-black hover:border-red-500 transition-all shrink-0 cursor-pointer rounded-none"
+                aria-label="Enter Written Exam Room"
+                className="text-[10px] font-bold tracking-[1.2px] uppercase border border-red-500/50 text-red-400 px-6 py-3 hover:bg-red-500 hover:text-black hover:border-red-500 transition-all shrink-0 cursor-pointer rounded-none spacex-focus-ring"
               >
                 Enter Exam Room
               </button>
@@ -324,8 +328,17 @@ export default function LessonsView({ userProfile, onEarnXP, onBackToDashboard, 
               return (
                 <div 
                   key={lesson.id}
+                  role="button"
+                  tabIndex={0}
                   onClick={() => handleSelectLesson(lesson)}
-                  className="border border-[#3a3a3f] bg-black/45 backdrop-blur-sm p-6 cursor-pointer hover:border-white transition-all flex justify-between items-start group"
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      handleSelectLesson(lesson);
+                    }
+                  }}
+                  aria-label={`Open syllabus module: ${lesson.title}. Reward: ${lesson.xpReward} XP. difficulty: ${lesson.difficulty}`}
+                  className="border border-[#3a3a3f] bg-black/45 backdrop-blur-sm p-6 cursor-pointer hover:border-white transition-all flex justify-between items-start group spacex-focus-ring"
                 >
                   <div className="space-y-4 flex-1 pr-4">
                     <div className="flex items-center space-x-3 text-[9px] font-bold uppercase tracking-[1px]">

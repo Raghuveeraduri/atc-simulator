@@ -603,6 +603,7 @@ export default function AviationSimulator({ onSessionComplete, onBackToDashboard
   const vadAnalyserRef = useRef<AnalyserNode | null>(null);
   const vadAnimRef = useRef<number | null>(null);
   const isRecordingRef = useRef<boolean>(false);
+  const isSpacePttActiveRef = useRef<boolean>(false);
 
   // SVG Waveform animation states
   const [waveformBars, setWaveformBars] = useState<number[]>([10, 10, 10, 10, 10, 10, 10, 10, 10, 10]);
@@ -1396,6 +1397,7 @@ export default function AviationSimulator({ onSessionComplete, onBackToDashboard
         
         rec.onstart = () => {
           setIsRecording(true);
+          isRecordingRef.current = true;
           setSpeechError(null);
           playRadioStaticBurst();
           startStaticHiss();
@@ -1421,11 +1423,13 @@ export default function AviationSimulator({ onSessionComplete, onBackToDashboard
           console.warn('Speech recognition error:', event.error);
           setSpeechError(event.error === 'no-speech' ? 'No speech detected. Try again.' : `Speech error: ${event.error}`);
           setIsRecording(false);
+          isRecordingRef.current = false;
           stopStaticHiss();
         };
         
         rec.onend = () => {
           setIsRecording(false);
+          isRecordingRef.current = false;
           playRadioStaticBurst();
           stopStaticHiss();
         };
@@ -1666,6 +1670,63 @@ export default function AviationSimulator({ onSessionComplete, onBackToDashboard
       recognitionRef.current.start();
     }
   };
+
+  // Spacebar Push-to-Talk (PTT) Keyboard Listener
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== ' ' && e.key !== 'Spacebar') return;
+
+      const activeEl = document.activeElement;
+      if (
+        activeEl &&
+        (activeEl.tagName === 'INPUT' ||
+         activeEl.tagName === 'TEXTAREA' ||
+         activeEl.hasAttribute('contenteditable'))
+      ) {
+        return;
+      }
+
+      e.preventDefault();
+
+      if (isSpacePttActiveRef.current) return;
+      isSpacePttActiveRef.current = true;
+
+      if (!isRecordingRef.current) {
+        handleToggleRecord();
+      }
+    };
+
+    const handleKeyUp = (e: KeyboardEvent) => {
+      if (e.key !== ' ' && e.key !== 'Spacebar') return;
+
+      const activeEl = document.activeElement;
+      if (
+        activeEl &&
+        (activeEl.tagName === 'INPUT' ||
+         activeEl.tagName === 'TEXTAREA' ||
+         activeEl.hasAttribute('contenteditable'))
+      ) {
+        return;
+      }
+
+      e.preventDefault();
+
+      if (!isSpacePttActiveRef.current) return;
+      isSpacePttActiveRef.current = false;
+
+      if (isRecordingRef.current) {
+        handleToggleRecord();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('keyup', handleKeyUp);
+
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('keyup', handleKeyUp);
+    };
+  }, [handleToggleRecord]);
 
   // Text to Speech voice generation with Web Audio API Radio Bandpass Filter (DSP Realism)
   const playATCVoice = async (text: string) => {
@@ -3936,8 +3997,9 @@ export default function AviationSimulator({ onSessionComplete, onBackToDashboard
                   <button 
                     type="button"
                     onClick={handleToggleSidetone}
+                    aria-label="Toggle VHF Intercom Sidetone"
                     title="Toggle VHF Intercom Sidetone: practice talking in real-time with direct VHF radio loopback (no AI speech-to-text delay)."
-                    className={`p-3 border transition-all rounded-full cursor-pointer ${
+                    className={`p-3 border transition-all rounded-full cursor-pointer spacex-focus-ring ${
                       sidetoneEnabled 
                         ? 'bg-[#06b6d4] border-[#06b6d4] text-white animate-pulse' 
                         : 'bg-black border-[#2a2a2f] text-[#8a8a8f] hover:text-white hover:border-white'
@@ -3946,12 +4008,14 @@ export default function AviationSimulator({ onSessionComplete, onBackToDashboard
                     <Radio className="w-5 h-5" />
                   </button>
 
+                  
                   {/* Push to talk microphone trigger */}
                   <button 
                     type="button"
                     onClick={handleToggleRecord}
                     disabled={isTranscribing || isEvaluating}
-                    className={`p-3 border transition-all rounded-full cursor-pointer ${
+                    aria-label={isRecording ? "Stop recording voice input" : "Start recording voice input"}
+                    className={`p-3 border transition-all rounded-full cursor-pointer spacex-focus-ring ${
                       isRecording 
                         ? 'bg-[#ff3b30] border-[#ff3b30] text-white animate-pulse' 
                         : 'bg-black border-[#2a2a2f] text-[#8a8a8f] hover:text-white hover:border-white disabled:opacity-30'
@@ -3959,12 +4023,14 @@ export default function AviationSimulator({ onSessionComplete, onBackToDashboard
                   >
                     {isRecording ? <Mic className="w-5 h-5" /> : <MicOff className="w-5 h-5" />}
                   </button>
-
+                  
+                  {/* Send readback button */}
                   <button 
                     type="button"
                     onClick={handleSendMessage}
                     disabled={!textInput.trim() || isRecording || isTranscribing || isEvaluating}
-                    className="p-3 bg-white text-black border border-white hover:bg-transparent hover:text-white transition-all rounded-full cursor-pointer disabled:opacity-30"
+                    aria-label="Send readback transmission"
+                    className="p-3 bg-white text-black border border-white hover:bg-transparent hover:text-white transition-all rounded-full cursor-pointer disabled:opacity-30 spacex-focus-ring"
                   >
                     <Send className="w-5 h-5" />
                   </button>
