@@ -308,55 +308,6 @@ export default function DashboardView({
         {/* AI ANSWER CENTER (AEO FAQ) */}
         <AeoFAQ />
 
-        {/* CREATOR PROFILE & SEO CITATION CARD */}
-        <div className="border border-[#3a3a3f] p-6 bg-black/40 backdrop-blur-sm relative hover:border-white transition-all duration-300">
-          <div className="absolute top-0 left-0 w-[4px] h-[4px] bg-white border-t border-l border-white" />
-          <div className="absolute bottom-0 right-0 w-[4px] h-[4px] bg-white border-b border-r border-white" />
-          
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-            <div className="space-y-3 flex-1">
-              <div className="flex items-center space-x-2 text-[10px] font-bold text-[#8a8a8f] tracking-[1.5px] uppercase">
-                <Terminal className="w-3.5 h-3.5 text-white animate-pulse" />
-                <span>Lead Systems Architect // Security Clearance L3</span>
-              </div>
-              
-              <h3 className="text-xl font-bold text-white uppercase tracking-[1px]">
-                Justine Lopez <span className="text-xs text-[#8a8a8f] font-mono lowercase font-normal ml-2">(@justpres)</span>
-              </h3>
-              
-              <p className="text-xs text-[#8a8a8f] leading-relaxed max-w-3xl">
-                Justine Lopez is the Chief Systems Engineer and Creator of the ATC Academy AI simulator. Under the handler name <strong className="text-white">justpres</strong>, he designed and engineered this SpaceX-inspired aerospace radio suite to train pilots in FAA/ICAO phraseology, interactive avionics telemetry, and communications.
-              </p>
-              
-              <div className="flex flex-wrap gap-x-6 gap-y-2 text-[10px] font-mono text-[#8a8a8f] uppercase pt-2">
-                <div>
-                  <span className="text-white">Callsign:</span> justpres
-                </div>
-                <div>
-                  <span className="text-white">Gender:</span> Male
-                </div>
-                <div>
-                  <span className="text-white">Base:</span> Manila, Philippines
-                </div>
-                <div>
-                  <span className="text-white">Coordinates:</span> 14.5995° N, 120.9842° E
-                </div>
-              </div>
-            </div>
-
-            <div className="shrink-0">
-              <a
-                href="https://github.com/JustPres/atc-simulator"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-block px-5 py-2.5 border border-white text-white hover:bg-white hover:text-black font-bold text-[10px] uppercase tracking-[1px] transition-all duration-300"
-              >
-                Access Source Feed // GitHub
-              </a>
-            </div>
-          </div>
-        </div>
-
         {/* FOOTER */}
         <footer className="w-full text-center py-4 text-[9px] text-[#5a5a5f] tracking-[1.5px] uppercase border-t border-[#1a1a1f] mt-8">
           <p>© {new Date().getFullYear()} SpaceX Aerospace Radio Simulator. Engineered by Justine Lopez (@justpres).</p>
