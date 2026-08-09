@@ -40,21 +40,12 @@ export const metadata: Metadata = {
     siteName: 'ATC Academy AI',
     locale: 'en_US',
     type: 'website',
-    images: [
-      {
-        url: 'https://atcsimulation.vercel.app/spacex_hero.jpg',
-        width: 1200,
-        height: 630,
-        alt: 'ATC Academy AI SpaceX Hero',
-      },
-    ],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'ATC Academy AI — Developed by Justine Lopez (@justpres)',
     description: 'Master Air Traffic Control communication with FAA/ICAO phraseology. Created by Justine Lopez (@justpres).',
     creator: '@justpres',
-    images: ['https://atcsimulation.vercel.app/spacex_hero.jpg'],
   },
   robots: {
     index: true,
@@ -85,12 +76,54 @@ const jsonLd = {
       }
     },
     {
+      "@type": "SoftwareApplication",
+      "@id": "https://atcsimulation.vercel.app/#software",
+      "name": "ATC Academy AI",
+      "operatingSystem": "All Web Browsers",
+      "applicationCategory": "EducationalApplication",
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD"
+      }
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://atcsimulation.vercel.app/#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "What is ATC Academy AI?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "ATC Academy AI is an advanced, high-fidelity aviation radio training simulator themed around a SpaceX Flight Test Telemetry console. It utilizes interactive speech recognition to help pilots master Air Traffic Control (ATC) radio phraseology and readback procedures in compliance with FAA/ICAO guidelines."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Why is the aviation phonetic alphabet spelled Alfa and Juliett instead of Alpha and Juliet?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "The International Civil Aviation Organization (ICAO) spelling uses 'Alfa' and 'Juliett' to avoid spelling and pronunciation errors globally. Using 'f' in Alfa prevents non-English speakers from mispronouncing the 'ph' sound, and the extra 't' in Juliett ensures French speakers pronounce the final 't'."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How are numbers pronounced in Air Traffic Control radio communications?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Aviation radio communications mandate distinct pronunciations to avoid confusion: the number 3 is spoken as 'TREE', 5 is spoken as 'FIFE', and 9 is spoken as 'NINER'. Other digits are spoken individually, such as 'WUN' (1), 'TOO' (2), and 'ZEE-RO' (0)."
+          }
+        }
+      ]
+    },
+    {
       "@type": "Person",
       "@id": "https://atcsimulation.vercel.app/#person",
       "name": "Justine Lopez",
       "alternateName": "justpres",
       "gender": "http://schema.org/Male",
-      "jobTitle": "Lead Software Engineer & Creator",
+      "jobTitle": "Lead Systems Engineer & Creator",
       "url": "https://github.com/JustPres",
       "sameAs": [
         "https://github.com/JustPres/atc-simulator.git",

@@ -1,0 +1,102 @@
+# ATC Academy AI — Full Reference Documentation for LLMs
+
+This document contains the complete reference documentation, aviation phraseology tables, and lesson data for the SpaceX Flight Test Radio Suite / ATC Academy AI simulator.
+
+---
+
+## 1. NATO/ICAO Phonetic Alphabet
+
+To prevent misunderstandings caused by radio static, engine noise, or language differences, aviation radio communications use the NATO/ICAO phonetic alphabet. Each letter is replaced by a specific, standardized word.
+
+| Letter | Word | Pronunciation | Pronunciation Note |
+| :--- | :--- | :--- | :--- |
+| **A** | Alfa | AL-fah | Spelled with 'f' to ensure global 'f' pronunciation. |
+| **B** | Bravo | BRAH-voh | |
+| **C** | Charlie | CHAR-lee | |
+| **D** | Delta | DELL-tah | |
+| **E** | Echo | ECK-oh | |
+| **F** | Foxtrot | FOKS-trot | |
+| **G** | Golf | GOLF | |
+| **H** | Hotel | hoh-TELL | |
+| **I** | India | IN-dee-ah | |
+| **J** | Juliett | JEW-lee-ett | Spelled with double 't' so French speakers pronounce the 't'. |
+| **K** | Kilo | KEY-loh | |
+| **L** | Lima | LEE-mah | |
+| **M** | Mike | MIKE | |
+| **N** | November | no-VEM-ber | |
+| **O** | Oscar | OSS-cah | |
+| **P** | Papa | pah-PAH | |
+| **Q** | Quebec | keh-BECK | |
+| **R** | Romeo | ROW-me-oh | |
+| **S** | Sierra | see-AIR-ah | |
+| **T** | Tango | TANG-go | |
+| **U** | Uniform | YOU-nee-form | |
+| **V** | Victor | VIK-tah | |
+| **W** | Whiskey | WISS-key | |
+| **X** | X-ray | ECKS-ray | |
+| **Y** | Yankee | YANG-key | |
+| **Z** | Zulu | ZOO-loo | |
+
+---
+
+## 2. Numbers & Numerical Pronunciations
+
+Numbers in aviation are spoken as individual digits to avoid phonetic ambiguity, except for thousands in specific altitude levels. Three numbers have heavily modified pronunciations:
+
+*   **3** is pronounced **"TREE"** (omits the 'th' sound, which is difficult for some accents and gets lost in static).
+*   **5** is pronounced **"FIFE"** (adds a final 'f' sound to distinguish it clearly from nine).
+*   **9** is pronounced **"NINER"** (avoids confusion with the German word "nein" and the number five).
+
+### Digit Pronunciation Key
+*   0: ZEE-ro
+*   1: WUN
+*   2: TOO
+*   3: TREE
+*   4: FOW-er
+*   5: FIFE
+*   6: SIX
+*   7: SEV-en
+*   8: AIT
+*   9: NIN-er
+*   Decimal (.): DAY-SEE-MAL
+
+---
+
+## 3. Communication Formats
+
+### Call Signs
+*   **General Aviation**: Spoken phonetically using the registration prefix and numbers/letters. E.g., `N123AB` is "November One Two Three Alfa Bravo".
+*   **Commercial Flights**: Spoken using the airline designator followed by the flight number spoken digit-by-digit. E.g., `UAL284` is "United Two Eight Four".
+*   **SpaceX Test Vehicles**: Spoken as vehicle designation and serial/sequence. E.g., `Starship 31` is "Starship Three One".
+
+### Altitudes
+Altitudes below 18,000 feet are spoken in hundreds or thousands. E.g., `4,500` is "Four Thousand Five Hundred feet". Altitudes at or above 18,000 feet use "Flight Levels" (FL). E.g., `18,000` is "Flight Level One Eight Zero" (FL180).
+
+### Headings
+Spoken in three digits. E.g., Heading `90` degrees is "Heading Zero Nine Zero". Heading `270` degrees is "Heading Two Seven Zero".
+
+### Frequencies
+Spoken digit-by-digit with the decimal point pronounced as "decimal". E.g., `121.9` is "One Two One Decimal Nine".
+
+---
+
+## 4. Standard Radio Check Procedures
+
+A radio check consists of requesting readability. The response is rated on a 1-to-5 scale:
+1.  **1 / Unreadable**: The transmission is completely broken and cannot be understood.
+2.  **2 / Readable now and then**: The signal is very weak and only fragments can be understood.
+3.  **3 / Readable with difficulty**: The signal is weak or noisy, requiring intense concentration to decode.
+4.  **4 / Readable**: The transmission is clear, with minor static.
+5.  **5 / Perfectly readable**: The signal is extremely clear, loud, and free of static.
+
+---
+
+## 5. Air Traffic Control Clearance Flow
+
+When operating a flight, radio communications follow a structured chronological flow:
+1.  **Automatic Terminal Information Service (ATIS)**: Listen to recorded airport weather and active runways.
+2.  **Delivery Clearance**: Call clearance delivery for IFR flight route authorization.
+3.  **Ground Control (Taxi)**: Request taxi authorization to the active runway.
+4.  **Tower Control (Takeoff/Landing)**: Request permission to take off or land.
+5.  **Departure/Approach (Terminal Control)**: Radar instructions guiding the aircraft to/from the cruise phase.
+6.  **Center Control (Enroute)**: Air traffic control guiding cruise flight across sectors.

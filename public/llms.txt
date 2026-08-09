@@ -1,0 +1,13 @@
+# ATC Academy AI — SpaceX Aerospace Flight Test Radio Suite
+
+> An advanced, high-fidelity aviation radio training simulator themed around a SpaceX Flight Test Telemetry and Radio Communications console. Designed for pilots and crew to master Air Traffic Control (ATC) voice phraseology and readback procedures in compliance with FAA/ICAO standards.
+
+## Key Resources
+- [ATC Academy Simulator](https://atcsimulation.vercel.app/): The interactive speech-recognition console for pilot radio checkouts.
+- [NATO/ICAO Phonetic Alphabet Guide](https://atcsimulation.vercel.app/#briefings): Master standard aviation letters and numbers.
+- [FAQ & AI Reference](https://atcsimulation.vercel.app/#faq): Comprehensive direct answers to common aviation phraseology questions.
+
+## Core Phraseology Cheat Sheet
+- **NATO Phonetic Letters**: Alfa, Bravo, Charlie, Delta, Echo, Foxtrot, Golf, Hotel, India, Juliett, Kilo, Lima, Mike, November, Oscar, Papa, Quebec, Romeo, Sierra, Tango, Uniform, Victor, Whiskey, X-ray, Yankee, Zulu.
+- **Critical Numbers**: 3 is pronounced "TREE", 5 is "FIFE", 9 is "NINER".
+- **Radio Checks**: Use "Readability [1-5]" (1 = Unreadable, 5 = Perfectly Readable).

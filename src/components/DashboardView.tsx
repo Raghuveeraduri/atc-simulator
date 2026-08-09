@@ -2,8 +2,7 @@
 
 import React, { useState } from 'react';
 import { 
-  Flame, Award, Star, BookOpen, Compass, ShieldAlert, 
-  MapPin, CheckCircle2, ChevronRight, Play, Trophy, Users, Layout, Activity, Terminal,
+  Flame, Star, BookOpen, Trophy, Activity, Terminal,
   Edit2, Check, X
 } from 'lucide-react';
 import { getRankForXP, getNextRank } from '@/lib/utils';
@@ -12,6 +11,7 @@ import type { UserProfile } from '@/types';
 import SpaceBackground from './SpaceBackground';
 import Epaulet from './Epaulet';
 import CertificateModal from './CertificateModal';
+import AeoFAQ from './AeoFAQ';
 
 interface DashboardViewProps {
   userProfile: UserProfile;
@@ -304,6 +304,9 @@ export default function DashboardView({
             </div>
           </div>
         </div>
+
+        {/* AI ANSWER CENTER (AEO FAQ) */}
+        <AeoFAQ />
 
         {/* CREATOR PROFILE & SEO CITATION CARD */}
         <div className="border border-[#3a3a3f] p-6 bg-black/40 backdrop-blur-sm relative hover:border-white transition-all duration-300">
