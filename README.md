@@ -39,7 +39,7 @@ This system was engineered, designed, and developed by **Justine Lopez** ([@just
 
 ## 🎙️ Local Whisper + Piper Speech Engine (Windows)
 
-The speech pipeline runs entirely on your computer. The Next.js app sends recorded WAV audio to the local Python service; Whisper transcribes it and Piper speaks the exact ATC text passed by the simulator. No browser speech recognition, browser speech synthesis, OpenAI API, or hosted speech endpoint is used. The model weights stay outside this repository.
+The speech pipeline runs entirely on your computer. The Next.js app sends recorded WAV audio to the local Python service; Whisper transcribes it and Piper speaks the exact ATC text passed by the simulator. No browser speech recognition, browser speech synthesis, OpenAI speech API, or hosted speech endpoint is used. Readback scoring remains the simulator's built-in deterministic logic; it does not call an LLM. The model weights stay outside this repository.
 
 ### Local speech service
 
@@ -73,7 +73,7 @@ The `/health` route reports readiness, `/transcribe` accepts 16 kHz mono WAV and
 
 1. **Clone the repository:**
    ```bash
-   git clone https://github.com/JustPres/atc-simulator.git
+   git clone https://github.com/Raghuveeraduri/atc-simulator.git
    cd atc-simulator
    ```
 
