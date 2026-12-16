@@ -17,7 +17,6 @@ import type {
 import InteractiveRadarMap, { SEED_AIRPORTS } from './InteractiveRadarMap';
 import { TEST_SCENARIOS, MOCK_TELEMETRY_RECORDS, getTestFlightScript } from '@/data/testFlightScenarios';
 import { LESSONS } from '@/data/lessons';
-import { checkLocalAIHealth, evaluateReadbackWithLocalAI, RECOMMENDED_MODELS, type FTDConfig } from '@/lib/localAiConnector';
 import SpaceBackground from './SpaceBackground';
 
 // Phraseology script generator for local simulation flow
@@ -531,18 +530,13 @@ export default function AviationSimulator({ onSessionComplete, onBackToDashboard
   });
 
   // Voice engine selection: 'browser' (native free), 'local' (local open-source server), 'openai' (paid cloud)
-  const [serviceMode, setServiceMode] = useState<'browser' | 'local' | 'openai'>('browser');
-  const [openAiApiKey, setOpenAiApiKey] = useState('');
+  const serviceMode = 'local' as const;
   const [openAipApiKey, setOpenAipApiKey] = useState('');
   const [openAipDepData, setOpenAipDepData] = useState<any>(null);
-  const [localApiBase, setLocalApiBase] = useState('http://localhost:8000/v1');
-  const [selectedVoicePreset, setSelectedVoicePreset] = useState('vibevoice');
-  const [localAiOnline, setLocalAiOnline] = useState(false);
-  const [localAiModels, setLocalAiModels] = useState<string[]>([]);
-  const [selectedLocalModel, setSelectedLocalModel] = useState('llama3:8b-instruct');
-  const [localAiServerType, setLocalAiServerType] = useState('unknown');
+  const [speechServiceOnline, setLocalAiOnline] = useState(false);
   const [isEvaluating, setIsEvaluating] = useState(false);
   
+  const [speechServiceOnline, setSpeechServiceOnline] = useState(false);
   const [isTranscribing, setIsTranscribing] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
 
@@ -617,7 +611,6 @@ export default function AviationSimulator({ onSessionComplete, onBackToDashboard
   const [script, setScript] = useState<Record<FlightPhase, ScriptStep> | null>(null);
 
   const messagesContainerRef = useRef<HTMLDivElement>(null);
-  const recognitionRef = useRef<any>(null);
 
   useEffect(() => {
     onSimulationStateChange?.(!inSetup && activeSession !== null);
@@ -984,37 +977,18 @@ export default function AviationSimulator({ onSessionComplete, onBackToDashboard
       });
   }, []);
 
-  // Load API and Service settings from local storage
+  // Speech is pinned to the local Whisper + Piper service. The health check is
+  // proxied through Next.js so the browser does not need permissive CORS on localhost.
   useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const savedMode = localStorage.getItem('atc_service_mode');
-      if (savedMode) setServiceMode(savedMode as any);
-      
-      const savedKey = localStorage.getItem('atc_openai_api_key');
-      if (savedKey) setOpenAiApiKey(savedKey);
-
-      const savedOpenAipKey = localStorage.getItem('atc_openaip_api_key');
-      if (savedOpenAipKey) setOpenAipApiKey(savedOpenAipKey);
-      
-      const savedLocalUrl = localStorage.getItem('atc_local_api_base');
-      if (savedLocalUrl) {
-        setLocalApiBase(savedLocalUrl);
-        checkLocalAIHealth(savedLocalUrl).then(health => {
-          setLocalAiOnline(health.online);
-          setLocalAiModels(health.models);
-          setLocalAiServerType(health.serverType);
-        });
-      } else {
-        checkLocalAIHealth(localApiBase).then(health => {
-          setLocalAiOnline(health.online);
-          setLocalAiModels(health.models);
-          setLocalAiServerType(health.serverType);
-        });
-      }
-
-      const savedVoice = localStorage.getItem('atc_openai_voice_preset');
-      if (savedVoice) setSelectedVoicePreset(savedVoice);
-    }
+    if (typeof window === 'undefined') return;
+    localStorage.setItem('atc_service_mode', 'local');
+    fetch('/api/speech-health', { cache: 'no-store' })
+      .then(async response => {
+        if (!response.ok) throw new Error('Local speech service is offline');
+        return response.json();
+      })
+      .then(health => setSpeechServiceOnline(health.ok === true))
+      .catch(() => setSpeechServiceOnline(false));
   }, []);
 
   // Fetch real-time weather details on airport selection (Dynamic METAR generator)
@@ -1054,20 +1028,6 @@ export default function AviationSimulator({ onSessionComplete, onBackToDashboard
     fetchWeather();
   }, [selectedDep, weatherMode]);
 
-  const handleSaveServiceMode = (mode: 'browser' | 'local' | 'openai') => {
-    setServiceMode(mode);
-    if (typeof window !== 'undefined') {
-      localStorage.setItem('atc_service_mode', mode);
-    }
-  };
-
-  const handleSaveApiKey = (key: string) => {
-    setOpenAiApiKey(key);
-    if (typeof window !== 'undefined') {
-      localStorage.setItem('atc_openai_api_key', key);
-    }
-  };
-
   const handleSaveOpenAipApiKey = (key: string) => {
     setOpenAipApiKey(key);
     if (typeof window !== 'undefined') {
@@ -1075,43 +1035,10 @@ export default function AviationSimulator({ onSessionComplete, onBackToDashboard
     }
   };
 
-  const handleSaveLocalApiBase = (url: string) => {
-    setLocalApiBase(url);
-    if (typeof localStorage !== 'undefined') {
-      localStorage.setItem('atc_local_api_base', url);
-    }
-    // Re-check health when URL changes
-    checkLocalAIHealth(url).then(health => {
-      setLocalAiOnline(health.online);
-      setLocalAiModels(health.models);
-      setLocalAiServerType(health.serverType);
-      if (health.models.length > 0 && !health.models.includes(selectedLocalModel)) {
-        setSelectedLocalModel(health.models[0]);
-      }
-    });
-  };
-
-  const handleSaveVoicePreset = (voice: string) => {
-    setSelectedVoicePreset(voice);
-    if (typeof window !== 'undefined') {
-      localStorage.setItem('atc_openai_voice_preset', voice);
-    }
-  };
-
   // Waveform Bar Animation loop
   useEffect(() => {
-    let animId: number;
-    if (isRecording && serviceMode === 'browser') {
-      const updateWave = () => {
-        setWaveformBars(prev => prev.map(() => Math.floor(Math.random() * 32) + 6));
-        animId = requestAnimationFrame(updateWave);
-      };
-      animId = requestAnimationFrame(updateWave);
-    } else if (!isRecording) {
-      setWaveformBars([10, 10, 10, 10, 10, 10, 10, 10, 10, 10]);
-    }
-    return () => cancelAnimationFrame(animId);
-  }, [isRecording, serviceMode]);
+    if (!isRecording) setWaveformBars([10, 10, 10, 10, 10, 10, 10, 10, 10, 10]);
+  }, [isRecording]);
 
   // Dynamic telemetry baseline data generator for standard/custom flights
   const getBaseTelemetryForPhase = (phase: FlightPhase, aircraft: AircraftType) => {
@@ -1377,68 +1304,37 @@ export default function AviationSimulator({ onSessionComplete, onBackToDashboard
     };
   }, []);
 
-  // Browser Speech Recognition fallback setup
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-      if (SpeechRecognition) {
-        const rec = new SpeechRecognition();
-        rec.continuous = true;
-        rec.interimResults = true;
-        rec.lang = 'en-US';
-
-        const SpeechGrammarList = (window as any).SpeechGrammarList || (window as any).webkitSpeechGrammarList;
-        if (SpeechGrammarList) {
-          const grammar = '#JSGF V1.0; grammar aviation; public <term> = alpha | bravo | charlie | delta | echo | foxtrot | golf | hotel | india | juliett | kilo | lima | mike | november | oscar | papa | quebec | romeo | sierra | tango | uniform | victor | whiskey | xray | yankee | zulu | squawk | altimeter | heading | runway | hold short | clearance | cessna | boeing | tree | fife | niner ;';
-          const speechRecognitionList = new SpeechGrammarList();
-          speechRecognitionList.addFromString(grammar, 1);
-          rec.grammars = speechRecognitionList;
-        }
-        
-        rec.onstart = () => {
-          setIsRecording(true);
-          isRecordingRef.current = true;
-          setSpeechError(null);
-          playRadioStaticBurst();
-          startStaticHiss();
-        };
-        
-        rec.onresult = (event: any) => {
-          let interimTranscript = '';
-          let finalTranscript = '';
-          for (let i = event.resultIndex; i < event.results.length; ++i) {
-            if (event.results[i].isFinal) {
-              finalTranscript += event.results[i][0].transcript;
-            } else {
-              interimTranscript += event.results[i][0].transcript;
-            }
-          }
-          const text = finalTranscript || interimTranscript;
-          if (text) {
-            setTextInput(text);
-          }
-        };
-        
-        rec.onerror = (event: any) => {
-          console.warn('Speech recognition error:', event.error);
-          setSpeechError(event.error === 'no-speech' ? 'No speech detected. Try again.' : `Speech error: ${event.error}`);
-          setIsRecording(false);
-          isRecordingRef.current = false;
-          stopStaticHiss();
-        };
-        
-        rec.onend = () => {
-          setIsRecording(false);
-          isRecordingRef.current = false;
-          playRadioStaticBurst();
-          stopStaticHiss();
-        };
-        
-        recognitionRef.current = rec;
-      }
+  // Speak the exact text Whisper returned. No correction, expansion, or LLM step.
+  const speakExactTranscription = async (text: string) => {
+    if (!text || typeof window === 'undefined') return;
+    let audioUrl: string | null = null;
+    try {
+      setIsSpeaking(true);
+      const response = await fetch('/api/tts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text }),
+      });
+      if (!response.ok) throw new Error(await response.text());
+      audioUrl = URL.createObjectURL(await response.blob());
+      const audio = new Audio(audioUrl);
+      audio.onended = () => {
+        setIsSpeaking(false);
+        if (audioUrl) URL.revokeObjectURL(audioUrl);
+      };
+      audio.onerror = () => {
+        setIsSpeaking(false);
+        if (audioUrl) URL.revokeObjectURL(audioUrl);
+      };
+      await audio.play();
+    } catch (error) {
+      setIsSpeaking(false);
+      if (audioUrl) URL.revokeObjectURL(audioUrl);
+      setSpeechError(error instanceof Error ? `Piper readback failed: ${error.message}` : 'Piper readback failed.');
     }
-  }, [staticEffectsEnabled]);
+  };
 
+  // Local Whisper is the only speech recognizer; no browser/cloud transcription fallback.
   // MediaRecorder Voice capture setup
   const startMediaRecording = async () => {
     try {
@@ -1453,7 +1349,8 @@ export default function AviationSimulator({ onSessionComplete, onBackToDashboard
         } 
       });
       
-      const recorder = new MediaRecorder(stream, { mimeType: 'audio/webm' });
+      const preferredMime = MediaRecorder.isTypeSupported('audio/webm;codecs=opus') ? 'audio/webm;codecs=opus' : (MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : '');
+      const recorder = preferredMime ? new MediaRecorder(stream, { mimeType: preferredMime }) : new MediaRecorder(stream);
       
       recorder.ondataavailable = (e) => {
         if (e.data && e.data.size > 0) {
@@ -1537,43 +1434,7 @@ export default function AviationSimulator({ onSessionComplete, onBackToDashboard
           console.warn("Could not start Web Audio VAD engine:", vadError);
         }
 
-        // Start a side-channel browser SpeechRecognition instance to show real-time subtitle previews
-        const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-        if (SpeechRecognition) {
-          try {
-            const previewRec = new SpeechRecognition();
-            previewRec.continuous = true;
-            previewRec.interimResults = true;
-            previewRec.lang = 'en-US';
 
-            const SpeechGrammarList = (window as any).SpeechGrammarList || (window as any).webkitSpeechGrammarList;
-            if (SpeechGrammarList) {
-              const grammar = '#JSGF V1.0; grammar aviation; public <term> = alpha | bravo | charlie | delta | echo | foxtrot | golf | hotel | india | juliett | kilo | lima | mike | november | oscar | papa | quebec | romeo | sierra | tango | uniform | victor | whiskey | xray | yankee | zulu | squawk | altimeter | heading | runway | hold short | clearance | cessna | boeing | tree | fife | niner ;';
-              const speechRecognitionList = new SpeechGrammarList();
-              speechRecognitionList.addFromString(grammar, 1);
-              previewRec.grammars = speechRecognitionList;
-            }
-            previewRec.onresult = (event: any) => {
-              let interimTranscript = '';
-              let finalTranscript = '';
-              for (let i = event.resultIndex; i < event.results.length; ++i) {
-                if (event.results[i].isFinal) {
-                  finalTranscript += event.results[i][0].transcript;
-                } else {
-                  interimTranscript += event.results[i][0].transcript;
-                }
-              }
-              const text = finalTranscript || interimTranscript;
-              if (text) {
-                setTextInput(text);
-              }
-            };
-            previewRec.start();
-            (window as any).activePreviewRec = previewRec;
-          } catch (err) {
-            console.warn("Could not start side-channel speech preview:", err);
-          }
-        }
       };
 
       recorder.onstop = async () => {
@@ -1581,17 +1442,37 @@ export default function AviationSimulator({ onSessionComplete, onBackToDashboard
         isRecordingRef.current = false;
         playRadioStaticBurst();
         
-        const audioBlob = new Blob(recordedChunksRef.current, { type: 'audio/webm' });
+        const recordedBlob = new Blob(recordedChunksRef.current, { type: recorder.mimeType || 'audio/webm' });
         setIsTranscribing(true);
         try {
-          const form = new FormData();
-          form.append('file', audioBlob);
-          if (serviceMode === 'openai') {
-            form.append('apiKey', openAiApiKey);
-          } else if (serviceMode === 'local') {
-            form.append('apiBase', localApiBase);
-            form.append('model', 'vibevoice');
+          const audioContext = new AudioContext();
+          const decoded = await audioContext.decodeAudioData(await recordedBlob.arrayBuffer());
+          const mono = decoded.numberOfChannels === 1
+            ? decoded.getChannelData(0)
+            : decoded.getChannelData(0).map((sample, index) => {
+                let total = sample;
+                for (let channel = 1; channel < decoded.numberOfChannels; channel++) total += decoded.getChannelData(channel)[index];
+                return total / decoded.numberOfChannels;
+              });
+          const targetRate = 16000;
+          const outputLength = Math.ceil(mono.length * targetRate / decoded.sampleRate);
+          const pcm = new Int16Array(outputLength);
+          for (let i = 0; i < outputLength; i++) {
+            const sourceIndex = Math.min(mono.length - 1, Math.floor(i * decoded.sampleRate / targetRate));
+            const sample = Math.max(-1, Math.min(1, mono[sourceIndex] || 0));
+            pcm[i] = sample < 0 ? sample * 32768 : sample * 32767;
           }
+          const wavHeader = new ArrayBuffer(44);
+          const view = new DataView(wavHeader);
+          const writeText = (offset: number, value: string) => { for (let i = 0; i < value.length; i++) view.setUint8(offset + i, value.charCodeAt(i)); };
+          writeText(0, 'RIFF'); view.setUint32(4, 36 + pcm.byteLength, true); writeText(8, 'WAVE');
+          writeText(12, 'fmt '); view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, 1, true);
+          view.setUint32(24, targetRate, true); view.setUint32(28, targetRate * 2, true); view.setUint16(32, 2, true); view.setUint16(34, 16, true);
+          writeText(36, 'data'); view.setUint32(40, pcm.byteLength, true);
+          const audioBlob = new Blob([wavHeader, pcm], { type: 'audio/wav' });
+          await audioContext.close();
+          const form = new FormData();
+          form.append('file', audioBlob, 'transmission.wav');
           
           const res = await fetch('/api/stt', {
             method: 'POST',
@@ -1599,10 +1480,11 @@ export default function AviationSimulator({ onSessionComplete, onBackToDashboard
           });
           
           const result = await res.json();
-          if (result.error) {
-            setSpeechError(result.error);
-          } else if (result.text) {
+          if (!res.ok || result.error) {
+            setSpeechError(result.error || 'Local Whisper transcription failed.');
+          } else if (typeof result.text === 'string') {
             setTextInput(result.text);
+            await speakExactTranscription(result.text);
           }
         } catch (e: any) {
           setSpeechError(`STT transcription failed: ${e.message}`);
@@ -1634,12 +1516,6 @@ export default function AviationSimulator({ onSessionComplete, onBackToDashboard
       vadAudioCtxRef.current = null;
     }
 
-    if ((window as any).activePreviewRec) {
-      try {
-        (window as any).activePreviewRec.stop();
-      } catch (e) {}
-      delete (window as any).activePreviewRec;
-    }
 
     if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
       mediaRecorderRef.current.stop();
@@ -1648,26 +1524,11 @@ export default function AviationSimulator({ onSessionComplete, onBackToDashboard
   };
 
   const handleToggleRecord = () => {
-    if (serviceMode === 'local' || serviceMode === 'openai') {
-      if (isRecording) {
-        stopMediaRecording();
-      } else {
-        setTextInput('');
-        startMediaRecording();
-      }
-      return;
-    }
-
-    if (!recognitionRef.current) {
-      alert("Speech recognition is not supported in this browser. Please use Google Chrome or Safari.");
-      return;
-    }
-    
     if (isRecording) {
-      recognitionRef.current.stop();
+      stopMediaRecording();
     } else {
       setTextInput('');
-      recognitionRef.current.start();
+      startMediaRecording();
     }
   };
 
@@ -1736,17 +1597,13 @@ export default function AviationSimulator({ onSessionComplete, onBackToDashboard
     startStaticHiss();
 
     // 1. HIGH-FIDELITY NATURAL VOICES WITH RADIO DSP DISTORTION FILTER
-    if (serviceMode === 'openai' || serviceMode === 'local') {
+    if (serviceMode === 'local') {
       try {
         setIsSpeaking(true);
         playRadioStaticBurst();
 
-        const bodyPayload: Record<string, string> = { text, voice: selectedVoicePreset };
-        if (serviceMode === 'openai') {
-          bodyPayload['apiKey'] = openAiApiKey;
-        } else {
-          bodyPayload['apiBase'] = localApiBase;
-        }
+        const bodyPayload: Record<string, string> = { text };
+        
 
         const res = await fetch('/api/tts', {
           method: 'POST',
@@ -1754,7 +1611,7 @@ export default function AviationSimulator({ onSessionComplete, onBackToDashboard
           body: JSON.stringify(bodyPayload),
         });
 
-        if (!res.ok) throw new Error('TTS failed');
+        if (!res.ok) throw new Error(await res.text().catch(() => 'Local Piper TTS failed'));
 
         const audioBlob = await res.blob();
         const audioUrl = URL.createObjectURL(audioBlob);
@@ -1834,89 +1691,17 @@ export default function AviationSimulator({ onSessionComplete, onBackToDashboard
         await audio.play();
         return;
       } catch (error) {
-        console.warn('DSP TTS failed, falling back to browser TTS:', error);
+        console.error('Local Piper TTS failed:', error);
+        setSpeechError(error instanceof Error ? error.message : 'Local Piper TTS failed.');
         setIsSpeaking(false);
+        stopStaticHiss();
+        return;
       }
     }
 
-    // 2. FREE STANDARD BROWSER TEXT-TO-SPEECH
-    playRadioStaticBurst();
-    try {
-      window.speechSynthesis.cancel();
-      const utterance = new SpeechSynthesisUtterance(text);
-      
-      const voices = window.speechSynthesis.getVoices();
-      let selectedVoice: any = null;
+    setIsSpeaking(false);
+    stopStaticHiss();
 
-      // Select browser voice matching selectedVoicePreset
-      if (selectedVoicePreset === 'microsoft-aria') {
-        selectedVoice = voices.find(v => v.name.toLowerCase().includes('aria') || (v.name.toLowerCase().includes('natural') && v.name.toLowerCase().includes('female')));
-      } else if (selectedVoicePreset === 'microsoft-guy') {
-        selectedVoice = voices.find(v => v.name.toLowerCase().includes('guy') || (v.name.toLowerCase().includes('natural') && v.name.toLowerCase().includes('male')));
-      } else if (selectedVoicePreset === 'vibevoice') {
-        selectedVoice = voices.find(v => v.name.toLowerCase().includes('vibe') || v.name.toLowerCase().includes('natural') || v.name.toLowerCase().includes('online'));
-      } else if (selectedVoicePreset === 'sesame-csm') {
-        selectedVoice = voices.find(v => v.name.toLowerCase().includes('natural') || v.name.toLowerCase().includes('online'));
-      } else {
-        const isFemale = ['nova', 'shimmer'].includes(selectedVoicePreset);
-        if (isFemale) {
-          selectedVoice = voices.find(v => v.name.toLowerCase().includes('aria') || v.name.toLowerCase().includes('zira') || v.name.toLowerCase().includes('female'));
-        } else {
-          selectedVoice = voices.find(v => v.name.toLowerCase().includes('guy') || v.name.toLowerCase().includes('david') || v.name.toLowerCase().includes('male'));
-        }
-      }
-
-      // Fallbacks if no match
-      if (!selectedVoice) {
-        selectedVoice = voices.find(v => 
-          v.name.toLowerCase().includes('microsoft') && 
-          (v.name.toLowerCase().includes('natural') || v.name.toLowerCase().includes('online'))
-        );
-      }
-      if (!selectedVoice) {
-        selectedVoice = voices.find(v => v.name.toLowerCase().includes('microsoft'));
-      }
-      if (!selectedVoice) {
-        selectedVoice = voices.find(v => v.name.toLowerCase().includes('natural') || v.name.toLowerCase().includes('online'));
-      }
-
-      if (!selectedVoice) {
-        const depCountry = (selectedDep.country || '').toUpperCase();
-        let accentTag = 'en-US';
-        if (depCountry === 'GB') accentTag = 'en-GB';
-        else if (depCountry === 'DE') accentTag = 'en-DE';
-        else if (depCountry === 'JP') accentTag = 'en-IN';
-        
-        selectedVoice = 
-          voices.find(v => v.lang.includes(accentTag)) ||
-          voices.find(v => v.lang.includes('en-US')) || 
-          voices.find(v => v.lang.includes('en-GB')) || 
-          voices.find(v => v.lang.includes('en-')) || 
-          voices[0];
-      }
-      
-      if (selectedVoice) {
-        utterance.voice = selectedVoice;
-      }
-      
-      utterance.rate = difficulty === 'beginner' ? 0.85 : 1.0;
-      utterance.pitch = 0.95;
-      
-      utterance.onend = () => {
-        stopStaticHiss();
-        playRadioStaticBurst();
-      };
-
-      utterance.onerror = () => {
-        stopStaticHiss();
-      };
-      
-      window.speechSynthesis.resume();
-      window.speechSynthesis.speak(utterance);
-    } catch (error) {
-      stopStaticHiss();
-      console.warn('Speech synthesis failed:', error);
-    }
   };
 
   const handleStartSession = () => {
@@ -2203,37 +1988,7 @@ export default function AviationSimulator({ onSessionComplete, onBackToDashboard
     let evaluation: any;
 
     try {
-      if (serviceMode === 'local' && localAiOnline) {
-        const ftdEval = await evaluateReadbackWithLocalAI(
-          {
-            apiBase: localApiBase,
-            model: selectedLocalModel,
-            scenarioId: activeScenarioId || undefined,
-            currentPhase,
-            callsign,
-            departureIcao: selectedDep?.icaoCode,
-            arrivalIcao: selectedArr?.icaoCode
-          },
-          currentStep.atcCall,
-          textMsg
-        );
-
-        let grade: 'excellent' | 'good' | 'fair' | 'poor' = 'poor';
-        if (ftdEval.score >= 90) grade = 'excellent';
-        else if (ftdEval.score >= 75) grade = 'good';
-        else if (ftdEval.score >= 50) grade = 'fair';
-
-        evaluation = {
-          accuracyScore: ftdEval.score,
-          missingItems: ftdEval.accepted ? [] : ['Check FTD telemetry criteria or phraseology parameters.'],
-          incorrectItems: [],
-          phraseologyGrade: grade,
-          feedback: ftdEval.feedback,
-          mandatoryItemsPresent: ftdEval.accepted
-        };
-      } else {
-        evaluation = evaluateReadback(textMsg, currentStep.expectedReadback, currentStep.expectedKeywords);
-      }
+      evaluation = evaluateReadback(textMsg, currentStep.expectedReadback, currentStep.expectedKeywords);
     } catch (e) {
       console.warn("Evaluation failed, using offline regex fallback", e);
       evaluation = evaluateReadback(textMsg, currentStep.expectedReadback, currentStep.expectedKeywords);
@@ -2991,123 +2746,16 @@ export default function AviationSimulator({ onSessionComplete, onBackToDashboard
                   Configure speech synthesis (TTS) and voice transcription (STT) processors.
                 </p>
 
-                <div className="grid grid-cols-3 gap-2.5">
-                  <button
-                    type="button"
-                    onClick={() => handleSaveServiceMode('browser')}
-                    className={`px-2 py-2.5 border text-xs font-bold tracking-[1px] uppercase transition-all rounded-full ${
-                      serviceMode === 'browser' 
-                        ? 'bg-white border-white text-black' 
-                        : 'bg-transparent border-[#2a2a2f] text-[#8a8a8f] hover:border-white hover:text-white'
-                    }`}
-                  >
-                    🌐 Browser
-                  </button>
-                  
-                  <button
-                    type="button"
-                    onClick={() => handleSaveServiceMode('local')}
-                    className={`px-2 py-2.5 border text-xs font-bold tracking-[1px] uppercase transition-all rounded-full ${
-                      serviceMode === 'local' 
-                        ? 'bg-white border-white text-black' 
-                        : 'bg-transparent border-[#2a2a2f] text-[#8a8a8f] hover:border-white hover:text-white'
-                    }`}
-                  >
-                    🖥️ Local OS
-                  </button>
-                  
-                  <button
-                    type="button"
-                    onClick={() => handleSaveServiceMode('openai')}
-                    className={`px-2 py-2.5 border text-xs font-bold tracking-[1px] uppercase transition-all rounded-full ${
-                      serviceMode === 'openai' 
-                        ? 'bg-white border-white text-black' 
-                        : 'bg-transparent border-[#2a2a2f] text-[#8a8a8f] hover:border-white hover:text-white'
-                    }`}
-                  >
-                    ☁️ OpenAI API
-                  </button>
-                {serviceMode === 'browser' && (
-                  <p className="text-[10px] text-green-400 font-mono italic">
-                    📢 Tip: Browser mode processes evaluations instantly for real-time ATC talkbacks.
-                  </p>
-                )}
-              </div>
-
-              {serviceMode === 'local' && (
-                  <div className="space-y-3 pt-2 font-mono text-xs">
-                    <div className="bg-black/45 border border-[#2a2a2f] p-3 text-[#8a8a8f] leading-relaxed">
-                      🚀 Ollama / LocalAI compatible endpoint. Active evaluator will route through local LLM parameters.
-                    </div>
-                    <div className="space-y-1">
-                      <label className="text-[9px] uppercase font-bold text-white tracking-[1.5px] block">Local Base URL</label>
-                      <input 
-                        type="text"
-                        value={localApiBase}
-                        onChange={(e) => handleSaveLocalApiBase(e.target.value)}
-                        placeholder="e.g. http://localhost:11434/v1"
-                        className="w-full bg-black border border-[#2a2a2f] px-3 py-2 text-white focus:outline-none focus:border-white rounded-none"
-                      />
-                    </div>
-                    {/* Local AI Health Status */}
-                    <div className={`flex items-center space-x-2 text-[10px] font-bold px-2 py-1.5 border ${
-                      localAiOnline
-                        ? 'bg-green-500/10 border-green-500 text-green-400'
-                        : 'bg-red-500/10 border-red-500 text-red-400'
-                    }`}>
-                      <span className={`w-1.5 h-1.5 rounded-full ${localAiOnline ? 'bg-green-500 animate-pulse' : 'bg-red-500'}`} />
-                      <span>{localAiOnline ? `Online (${localAiServerType}) — ${localAiModels.length} models` : 'Offline — verify local server status'}</span>
-                    </div>
-                    {/* Model Selector */}
-                    {localAiOnline && localAiModels.length > 0 && (
-                      <div className="space-y-1">
-                        <label className="text-[9px] uppercase font-bold text-white tracking-[1.5px] block">AI Model</label>
-                        <select
-                          value={selectedLocalModel}
-                          onChange={(e) => setSelectedLocalModel(e.target.value)}
-                          className="w-full bg-black border border-[#2a2a2f] px-3 py-2 text-white focus:outline-none focus:border-white rounded-none"
-                        >
-                          {localAiModels.map(m => (
-                            <option key={m} value={m}>{m}</option>
-                          ))}
-                        </select>
-                      </div>
-                    )}
+                <div className="space-y-3">
+                  <div className="border border-[#2a2a2f] bg-black/45 p-3 text-white leading-relaxed">
+                    <div className="font-bold text-[10px] tracking-[1px] uppercase">LOCAL OFFLINE SPEECH ENGINE</div>
+                    <p className="mt-2 text-[#8a8a8f]">Whisper Large-v3 ATC fine-tune (GPU) for pilot transmissions. Piper en_US-lessac-medium for ATC voice. No browser speech APIs, cloud STT, or cloud TTS.</p>
                   </div>
-                )}
-
-                {/* Generic Voice Preset Selector */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 font-mono text-xs">
-                  {serviceMode === 'openai' && (
-                    <div className="space-y-1">
-                      <label className="text-[9px] uppercase font-bold text-white tracking-[1.5px] block">OpenAI Key</label>
-                      <input 
-                        type="password"
-                        value={openAiApiKey}
-                        onChange={(e) => handleSaveApiKey(e.target.value)}
-                        placeholder="sk-proj-..."
-                        className="w-full bg-black border border-[#2a2a2f] px-3 py-2 text-white focus:outline-none focus:border-white rounded-none"
-                      />
-                    </div>
-                  )}
-                  
-                  <div className="space-y-1 col-span-1">
-                    <label className="text-[9px] uppercase font-bold text-white tracking-[1.5px] block">Voice Preset</label>
-                    <select 
-                      value={selectedVoicePreset}
-                      onChange={(e) => handleSaveVoicePreset(e.target.value)}
-                      className="w-full bg-black border border-[#2a2a2f] px-3 py-2 text-white focus:outline-none focus:border-white rounded-none"
-                    >
-                      <option value="sesame-csm">Sesame CSM (Natural Voice)</option>
-                      <option value="vibevoice">Microsoft Vibe (Natural Neural)</option>
-                      <option value="microsoft-aria">Microsoft Aria (Natural Female)</option>
-                      <option value="microsoft-guy">Microsoft Guy (Natural Male)</option>
-                      <option value="onyx">Onyx (OpenAI Deep Male)</option>
-                      <option value="alloy">Alloy (OpenAI Neutral)</option>
-                      <option value="nova">Nova (OpenAI Female)</option>
-                      <option value="echo">Echo (OpenAI Male)</option>
-                    </select>
+                  <div className={`flex items-center space-x-2 text-[10px] font-bold px-2 py-1.5 border ${speechServiceOnline ? 'bg-green-500/10 border-green-500 text-green-400' : 'bg-red-500/10 border-red-500 text-red-400'}`}>
+                    <span className={`w-1.5 h-1.5 rounded-full ${speechServiceOnline ? 'bg-green-500 animate-pulse' : 'bg-red-500'}`} />
+                    <span>{speechServiceOnline ? 'Online — Local Whisper + Piper' : 'Offline — start the local Python speech service'}</span>
                   </div>
+                  <div className="text-[9px] text-[#8a8a8f] font-mono">Service: http://127.0.0.1:8000</div>
                 </div>
               </div>
 
@@ -3624,7 +3272,7 @@ export default function AviationSimulator({ onSessionComplete, onBackToDashboard
                 <div className="flex justify-between items-center bg-black/45 px-3 py-2 border border-[#2a2a2f]">
                   <span className="text-[#8a8a8f] font-bold text-[9px] tracking-[1px] uppercase">Service</span>
                   <span className="text-white font-bold uppercase text-[9px] tracking-[0.5px]">
-                    {serviceMode === 'openai' ? 'API CLOUD' : serviceMode === 'local' ? 'LOCAL LLM' : 'LOCAL BROWSER'}
+                    LOCAL WHISPER + PIPER
                   </span>
                 </div>
               </div>
@@ -3658,7 +3306,6 @@ export default function AviationSimulator({ onSessionComplete, onBackToDashboard
                 await playATCVoice(abortMsgText);
 
                 setTimeout(() => {
-                  window.speechSynthesis.cancel();
                   setIsAborting(false);
                   setInSetup(true);
                   setActiveScenarioId('');
