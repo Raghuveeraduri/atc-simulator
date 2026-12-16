@@ -533,7 +533,6 @@ export default function AviationSimulator({ onSessionComplete, onBackToDashboard
   const serviceMode = 'local' as const;
   const [openAipApiKey, setOpenAipApiKey] = useState('');
   const [openAipDepData, setOpenAipDepData] = useState<any>(null);
-  const [speechServiceOnline, setLocalAiOnline] = useState(false);
   const [isEvaluating, setIsEvaluating] = useState(false);
   
   const [speechServiceOnline, setSpeechServiceOnline] = useState(false);
