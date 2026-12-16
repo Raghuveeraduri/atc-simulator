@@ -3241,7 +3241,7 @@ export default function AviationSimulator({ onSessionComplete, onBackToDashboard
                 <div className="flex justify-between items-center bg-black/45 px-3 py-2 border border-[#2a2a2f]">
                   <span className="text-[#8a8a8f] font-bold text-[9px] tracking-[1px] uppercase">Service</span>
                   <span className="text-white font-bold uppercase text-[9px] tracking-[0.5px]">
-                    {serviceMode === 'openai' ? 'API CLOUD' : serviceMode === 'local' ? 'LOCAL LLM' : 'LOCAL BROWSER'}
+                    LOCAL WHISPER + PIPER
                   </span>
                 </div>
               </div>
