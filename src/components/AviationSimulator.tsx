@@ -17,7 +17,6 @@ import type {
 import InteractiveRadarMap, { SEED_AIRPORTS } from './InteractiveRadarMap';
 import { TEST_SCENARIOS, MOCK_TELEMETRY_RECORDS, getTestFlightScript } from '@/data/testFlightScenarios';
 import { LESSONS } from '@/data/lessons';
-import { checkLocalAIHealth, evaluateReadbackWithLocalAI, RECOMMENDED_MODELS, type FTDConfig } from '@/lib/localAiConnector';
 import SpaceBackground from './SpaceBackground';
 
 // Phraseology script generator for local simulation flow
@@ -532,17 +531,12 @@ export default function AviationSimulator({ onSessionComplete, onBackToDashboard
 
   // Voice engine selection: 'browser' (native free), 'local' (local open-source server), 'openai' (paid cloud)
   const [serviceMode, setServiceMode] = useState<'browser' | 'local' | 'openai'>('local');
-  const [openAiApiKey, setOpenAiApiKey] = useState('');
   const [openAipApiKey, setOpenAipApiKey] = useState('');
   const [openAipDepData, setOpenAipDepData] = useState<any>(null);
-  const [localApiBase, setLocalApiBase] = useState('http://127.0.0.1:8000');
-  const [selectedVoicePreset, setSelectedVoicePreset] = useState('en_US-lessac-medium');
-  const [localAiOnline, setLocalAiOnline] = useState(false);
-  const [localAiModels, setLocalAiModels] = useState<string[]>([]);
-  const [selectedLocalModel, setSelectedLocalModel] = useState('llama3:8b-instruct');
-  const [localAiServerType, setLocalAiServerType] = useState('unknown');
+  const [speechServiceOnline, setLocalAiOnline] = useState(false);
   const [isEvaluating, setIsEvaluating] = useState(false);
   
+  const [speechServiceOnline, setSpeechServiceOnline] = useState(false);
   const [isTranscribing, setIsTranscribing] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
 
@@ -984,43 +978,18 @@ export default function AviationSimulator({ onSessionComplete, onBackToDashboard
       });
   }, []);
 
-  // Load API and Service settings from local storage
+  // Speech is pinned to the local Whisper + Piper service. The health check is
+  // proxied through Next.js so the browser does not need permissive CORS on localhost.
   useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const savedMode = localStorage.getItem('atc_service_mode');
-      if (savedMode !== 'local') localStorage.setItem('atc_service_mode', 'local');
-      setServiceMode('local');
-      
-      const savedKey = localStorage.getItem('atc_openai_api_key');
-      if (savedKey) setOpenAiApiKey(savedKey);
-
-      const savedOpenAipKey = localStorage.getItem('atc_openaip_api_key');
-      if (savedOpenAipKey) setOpenAipApiKey(savedOpenAipKey);
-      
-      const savedLocalUrl = localStorage.getItem('atc_local_api_base');
-      if (savedLocalUrl) {
-        setLocalApiBase('http://127.0.0.1:8000');
-        fetch('http://127.0.0.1:8000/health').then(r => r.json()).then(health => {
-          setLocalAiOnline(!!health.ok);
-          setLocalAiModels(['jacktol/whisper-large-v3-finetuned-for-ATC', 'en_US-lessac-medium']);
-          setLocalAiServerType('Whisper + Piper');
-        }).catch(() => { setLocalAiOnline(false); });
-        /* checkLocalAIHealth(savedLocalUrl).then(health => {
-          setLocalAiOnline(health.online);
-          setLocalAiModels(health.models);
-          setLocalAiServerType(health.serverType);
-        }); */
-      } else {
-        fetch('http://127.0.0.1:8000/health').then(r => r.json()).then(health => {
-          setLocalAiOnline(!!health.ok);
-          setLocalAiModels(['jacktol/whisper-large-v3-finetuned-for-ATC', 'en_US-lessac-medium']);
-          setLocalAiServerType('Whisper + Piper');
-        }).catch(() => { setLocalAiOnline(false); });
-      }
-
-      const savedVoice = localStorage.getItem('atc_openai_voice_preset');
-      if (savedVoice) setSelectedVoicePreset(savedVoice);
-    }
+    if (typeof window === 'undefined') return;
+    localStorage.setItem('atc_service_mode', 'local');
+    fetch('/api/speech-health', { cache: 'no-store' })
+      .then(async response => {
+        if (!response.ok) throw new Error('Local speech service is offline');
+        return response.json();
+      })
+      .then(health => setSpeechServiceOnline(health.ok === true))
+      .catch(() => setSpeechServiceOnline(false));
   }, []);
 
   // Fetch real-time weather details on airport selection (Dynamic METAR generator)
@@ -1060,18 +1029,6 @@ export default function AviationSimulator({ onSessionComplete, onBackToDashboard
     fetchWeather();
   }, [selectedDep, weatherMode]);
 
-  const handleSaveServiceMode = (_mode: 'browser' | 'local' | 'openai') => {
-    setServiceMode('local');
-    if (typeof window !== 'undefined') localStorage.setItem('atc_service_mode', 'local');
-  };
-
-  const handleSaveApiKey = (key: string) => {
-    setOpenAiApiKey(key);
-    if (typeof window !== 'undefined') {
-      localStorage.setItem('atc_openai_api_key', key);
-    }
-  };
-
   const handleSaveOpenAipApiKey = (key: string) => {
     setOpenAipApiKey(key);
     if (typeof window !== 'undefined') {
@@ -1079,12 +1036,7 @@ export default function AviationSimulator({ onSessionComplete, onBackToDashboard
     }
   };
 
-  const handleSaveLocalApiBase = (url: string) => {
-    setLocalApiBase(url);
-    if (typeof localStorage !== 'undefined') {
-      localStorage.setItem('atc_local_api_base', url);
-    }
-    // Re-check health when URL changes
+  // Re-check health when URL changes
     checkLocalAIHealth(url).then(health => {
       setLocalAiOnline(health.online);
       setLocalAiModels(health.models);
@@ -1562,12 +1514,6 @@ export default function AviationSimulator({ onSessionComplete, onBackToDashboard
       vadAudioCtxRef.current = null;
     }
 
-    if ((window as any).activePreviewRec) {
-      try {
-        (window as any).activePreviewRec.stop();
-      } catch (e) {}
-      delete (window as any).activePreviewRec;
-    }
 
     if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
       mediaRecorderRef.current.stop();
@@ -1576,26 +1522,11 @@ export default function AviationSimulator({ onSessionComplete, onBackToDashboard
   };
 
   const handleToggleRecord = () => {
-    if (serviceMode === 'local' || serviceMode === 'openai' || serviceMode === 'browser') {
-      if (isRecording) {
-        stopMediaRecording();
-      } else {
-        setTextInput('');
-        startMediaRecording();
-      }
-      return;
-    }
-
-    if (!recognitionRef.current) {
-      setSpeechError('Local Whisper service is selected.');
-      return;
-    }
-    
     if (isRecording) {
-      recognitionRef.current.stop();
+      stopMediaRecording();
     } else {
       setTextInput('');
-      recognitionRef.current.start();
+      startMediaRecording();
     }
   };
 
@@ -1664,7 +1595,7 @@ export default function AviationSimulator({ onSessionComplete, onBackToDashboard
     startStaticHiss();
 
     // 1. HIGH-FIDELITY NATURAL VOICES WITH RADIO DSP DISTORTION FILTER
-    if (serviceMode === 'openai' || serviceMode === 'local') {
+    if (serviceMode === 'local') {
       try {
         setIsSpeaking(true);
         playRadioStaticBurst();
@@ -2055,37 +1986,7 @@ export default function AviationSimulator({ onSessionComplete, onBackToDashboard
     let evaluation: any;
 
     try {
-      if (serviceMode === 'local' && localAiOnline) {
-        const ftdEval = await evaluateReadbackWithLocalAI(
-          {
-            apiBase: localApiBase,
-            model: selectedLocalModel,
-            scenarioId: activeScenarioId || undefined,
-            currentPhase,
-            callsign,
-            departureIcao: selectedDep?.icaoCode,
-            arrivalIcao: selectedArr?.icaoCode
-          },
-          currentStep.atcCall,
-          textMsg
-        );
-
-        let grade: 'excellent' | 'good' | 'fair' | 'poor' = 'poor';
-        if (ftdEval.score >= 90) grade = 'excellent';
-        else if (ftdEval.score >= 75) grade = 'good';
-        else if (ftdEval.score >= 50) grade = 'fair';
-
-        evaluation = {
-          accuracyScore: ftdEval.score,
-          missingItems: ftdEval.accepted ? [] : ['Check FTD telemetry criteria or phraseology parameters.'],
-          incorrectItems: [],
-          phraseologyGrade: grade,
-          feedback: ftdEval.feedback,
-          mandatoryItemsPresent: ftdEval.accepted
-        };
-      } else {
-        evaluation = evaluateReadback(textMsg, currentStep.expectedReadback, currentStep.expectedKeywords);
-      }
+      evaluation = evaluateReadback(textMsg, currentStep.expectedReadback, currentStep.expectedKeywords);
     } catch (e) {
       console.warn("Evaluation failed, using offline regex fallback", e);
       evaluation = evaluateReadback(textMsg, currentStep.expectedReadback, currentStep.expectedKeywords);
@@ -2848,9 +2749,9 @@ export default function AviationSimulator({ onSessionComplete, onBackToDashboard
                     <div className="font-bold text-[10px] tracking-[1px] uppercase">LOCAL OFFLINE SPEECH ENGINE</div>
                     <p className="mt-2 text-[#8a8a8f]">Whisper Large-v3 ATC fine-tune (GPU) for pilot transmissions. Piper en_US-lessac-medium for ATC voice. No browser speech APIs, cloud STT, or cloud TTS.</p>
                   </div>
-                  <div className={`flex items-center space-x-2 text-[10px] font-bold px-2 py-1.5 border ${localAiOnline ? 'bg-green-500/10 border-green-500 text-green-400' : 'bg-red-500/10 border-red-500 text-red-400'}`}>
-                    <span className={`w-1.5 h-1.5 rounded-full ${localAiOnline ? 'bg-green-500 animate-pulse' : 'bg-red-500'}`} />
-                    <span>{localAiOnline ? 'Online — Local Whisper + Piper' : 'Offline — start the local Python speech service'}</span>
+                  <div className={`flex items-center space-x-2 text-[10px] font-bold px-2 py-1.5 border ${speechServiceOnline ? 'bg-green-500/10 border-green-500 text-green-400' : 'bg-red-500/10 border-red-500 text-red-400'}`}>
+                    <span className={`w-1.5 h-1.5 rounded-full ${speechServiceOnline ? 'bg-green-500 animate-pulse' : 'bg-red-500'}`} />
+                    <span>{speechServiceOnline ? 'Online — Local Whisper + Piper' : 'Offline — start the local Python speech service'}</span>
                   </div>
                   <div className="text-[9px] text-[#8a8a8f] font-mono">Service: http://127.0.0.1:8000</div>
                 </div>
@@ -3403,7 +3304,6 @@ export default function AviationSimulator({ onSessionComplete, onBackToDashboard
                 await playATCVoice(abortMsgText);
 
                 setTimeout(() => {
-                  window.speechSynthesis.cancel();
                   setIsAborting(false);
                   setInSetup(true);
                   setActiveScenarioId('');
