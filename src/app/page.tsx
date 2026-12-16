@@ -188,8 +188,8 @@ export default function Home() {
             <Radio className="w-4 h-4 text-white animate-pulse" />
           </div>
           <div>
-            <span className="font-bold text-xs tracking-[1.5px] uppercase block leading-none">SpaceX Aerospace</span>
-            <span className="text-[10px] text-[#8a8a8f] font-normal tracking-[1px] uppercase block mt-1">Flight Test Radio Suite</span>
+            <span className="font-bold text-xs tracking-[1.5px] uppercase block leading-none">Pilot Radio Academy</span>
+            <span className="text-[10px] text-[#8a8a8f] font-normal tracking-[1px] uppercase block mt-1">Professional Radiotelephony Training</span>
           </div>
         </div>
 
@@ -197,7 +197,7 @@ export default function Home() {
         {isConsoleLocked ? (
           <div className="hidden md:flex items-center space-x-2 text-[10px] text-red-500 font-bold font-mono border border-red-500/30 px-3.5 py-1.5 bg-red-950/20 uppercase tracking-[1px] select-none">
             <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" />
-            <span>Active Flight Deployment // Console Locked</span>
+            <span>Live Training Session // Console Locked</span>
           </div>
         ) : (
           <nav className="hidden md:flex items-center space-x-8 text-xs font-bold tracking-[1.2px] uppercase">
@@ -209,7 +209,7 @@ export default function Home() {
                   : 'border-transparent text-[#8a8a8f] hover:text-white'
               }`}
             >
-              Dashboard
+              Training Path
             </button>
             
             <button
@@ -220,7 +220,7 @@ export default function Home() {
                   : 'border-transparent text-[#8a8a8f] hover:text-white'
               }`}
             >
-              Flight Simulator
+              Radio Practice
             </button>
             
             <button
@@ -231,7 +231,7 @@ export default function Home() {
                   : 'border-transparent text-[#8a8a8f] hover:text-white'
               }`}
             >
-              Crew Briefings
+              Learning Modules
             </button>
           </nav>
         )}
