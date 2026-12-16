@@ -1,46 +1,39 @@
 import { NextResponse } from 'next/server';
 
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
+
+const LOCAL_SPEECH_URL = process.env.LOCAL_SPEECH_URL || 'http://127.0.0.1:8000';
+
 export async function POST(request: Request) {
   try {
     const formData = await request.formData();
-    const file = formData.get('file') as Blob;
-    const apiKey = formData.get('apiKey') as string;
-    const apiBase = formData.get('apiBase') as string;
-    const model = (formData.get('model') as string) || 'whisper-1';
-
-    if (!file) {
-      return NextResponse.json({ error: 'Audio file is required' }, { status: 400 });
+    const file = formData.get('file');
+    if (!(file instanceof Blob) || file.size === 0) {
+      return NextResponse.json({ error: 'A non-empty WAV audio file is required.' }, { status: 400 });
     }
 
-    // Default to OpenAI transcription or custom local Whisper server (e.g. Faster-Whisper / LocalAI)
-    const baseUrl = apiBase ? apiBase.replace(/\/$/, '') : 'https://api.openai.com/v1';
-    const token = apiKey || process.env.OPENAI_API_KEY || 'local-no-key-required';
-
-    const openAiFormData = new FormData();
-    openAiFormData.append('file', file, 'audio.webm');
-    openAiFormData.append('model', model);
-    openAiFormData.append('language', 'en');
-    openAiFormData.append('prompt', 'Aviation radio call readback. NATO alphabet spelling: alpha, bravo, charlie, delta, echo, foxtrot, golf, hotel, india, juliett, kilo, lima, mike, november, oscar, papa, quebec, romeo, sierra, tango, uniform, victor, whiskey, xray, yankee, zulu. Terms: squawk, altimeter, heading, runway, hold short, cessna, flight level, tree, fife, niner.');
-
-    const headers: Record<string, string> = {};
-    if (token) {
-      headers['Authorization'] = `Bearer ${token}`;
-    }
-
-    const response = await fetch(`${baseUrl}/audio/transcriptions`, {
+    const upstream = new FormData();
+    upstream.append('file', file, 'transmission.wav');
+    const response = await fetch(`${LOCAL_SPEECH_URL}/transcribe`, {
       method: 'POST',
-      headers,
-      body: openAiFormData,
+      body: upstream,
+      cache: 'no-store',
+      signal: AbortSignal.timeout(120_000),
     });
 
     if (!response.ok) {
-      const errText = await response.text();
-      return NextResponse.json({ error: `STT API error from ${baseUrl}: ${errText}` }, { status: response.status });
+      const details = await response.text();
+      return NextResponse.json({ error: `Local Whisper error: ${details}` }, { status: response.status });
     }
 
     const result = await response.json();
+    if (typeof result.text !== 'string') {
+      return NextResponse.json({ error: 'Local Whisper returned an invalid response.' }, { status: 502 });
+    }
     return NextResponse.json({ text: result.text });
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Unknown local STT error';
+    return NextResponse.json({ error: `Cannot reach local Whisper service at ${LOCAL_SPEECH_URL}: ${message}` }, { status: 502 });
   }
 }
