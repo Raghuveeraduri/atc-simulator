@@ -530,7 +530,7 @@ export default function AviationSimulator({ onSessionComplete, onBackToDashboard
   });
 
   // Voice engine selection: 'browser' (native free), 'local' (local open-source server), 'openai' (paid cloud)
-  const [serviceMode, setServiceMode] = useState<'browser' | 'local' | 'openai'>('local');
+  const serviceMode = 'local' as const;
   const [openAipApiKey, setOpenAipApiKey] = useState('');
   const [openAipDepData, setOpenAipDepData] = useState<any>(null);
   const [speechServiceOnline, setLocalAiOnline] = useState(false);
@@ -611,7 +611,6 @@ export default function AviationSimulator({ onSessionComplete, onBackToDashboard
   const [script, setScript] = useState<Record<FlightPhase, ScriptStep> | null>(null);
 
   const messagesContainerRef = useRef<HTMLDivElement>(null);
-  const recognitionRef = useRef<any>(null);
 
   useEffect(() => {
     onSimulationStateChange?.(!inSetup && activeSession !== null);
@@ -1036,38 +1035,10 @@ export default function AviationSimulator({ onSessionComplete, onBackToDashboard
     }
   };
 
-  // Re-check health when URL changes
-    checkLocalAIHealth(url).then(health => {
-      setLocalAiOnline(health.online);
-      setLocalAiModels(health.models);
-      setLocalAiServerType(health.serverType);
-      if (health.models.length > 0 && !health.models.includes(selectedLocalModel)) {
-        setSelectedLocalModel(health.models[0]);
-      }
-    });
-  };
-
-  const handleSaveVoicePreset = (voice: string) => {
-    setSelectedVoicePreset(voice);
-    if (typeof window !== 'undefined') {
-      localStorage.setItem('atc_openai_voice_preset', voice);
-    }
-  };
-
   // Waveform Bar Animation loop
   useEffect(() => {
-    let animId: number;
-    if (isRecording && serviceMode === 'browser') {
-      const updateWave = () => {
-        setWaveformBars(prev => prev.map(() => Math.floor(Math.random() * 32) + 6));
-        animId = requestAnimationFrame(updateWave);
-      };
-      animId = requestAnimationFrame(updateWave);
-    } else if (!isRecording) {
-      setWaveformBars([10, 10, 10, 10, 10, 10, 10, 10, 10, 10]);
-    }
-    return () => cancelAnimationFrame(animId);
-  }, [isRecording, serviceMode]);
+    if (!isRecording) setWaveformBars([10, 10, 10, 10, 10, 10, 10, 10, 10, 10]);
+  }, [isRecording]);
 
   // Dynamic telemetry baseline data generator for standard/custom flights
   const getBaseTelemetryForPhase = (phase: FlightPhase, aircraft: AircraftType) => {
