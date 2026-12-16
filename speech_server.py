@@ -18,7 +18,10 @@ from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.responses import Response
 from pydantic import BaseModel
 from transformers import AutoModelForSpeechSeq2Seq, AutoProcessor
-from piper import PiperVoice
+try:
+    from piper_tts import PiperVoice
+except ImportError:  # Piper versions before 1.9
+    from piper import PiperVoice
 
 BASE_DIR = Path(__file__).resolve().parent
 WHISPER_DIR = Path(os.environ.get("ATC_WHISPER_DIR", BASE_DIR / "models" / "atc-whisper"))
