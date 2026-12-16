@@ -1304,6 +1304,36 @@ export default function AviationSimulator({ onSessionComplete, onBackToDashboard
     };
   }, []);
 
+  // Speak the exact text Whisper returned. No correction, expansion, or LLM step.
+  const speakExactTranscription = async (text: string) => {
+    if (!text || typeof window === 'undefined') return;
+    let audioUrl: string | null = null;
+    try {
+      setIsSpeaking(true);
+      const response = await fetch('/api/tts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text }),
+      });
+      if (!response.ok) throw new Error(await response.text());
+      audioUrl = URL.createObjectURL(await response.blob());
+      const audio = new Audio(audioUrl);
+      audio.onended = () => {
+        setIsSpeaking(false);
+        if (audioUrl) URL.revokeObjectURL(audioUrl);
+      };
+      audio.onerror = () => {
+        setIsSpeaking(false);
+        if (audioUrl) URL.revokeObjectURL(audioUrl);
+      };
+      await audio.play();
+    } catch (error) {
+      setIsSpeaking(false);
+      if (audioUrl) URL.revokeObjectURL(audioUrl);
+      setSpeechError(error instanceof Error ? `Piper readback failed: ${error.message}` : 'Piper readback failed.');
+    }
+  };
+
   // Local Whisper is the only speech recognizer; no browser/cloud transcription fallback.
   // MediaRecorder Voice capture setup
   const startMediaRecording = async () => {
@@ -1454,6 +1484,7 @@ export default function AviationSimulator({ onSessionComplete, onBackToDashboard
             setSpeechError(result.error || 'Local Whisper transcription failed.');
           } else if (typeof result.text === 'string') {
             setTextInput(result.text);
+            await speakExactTranscription(result.text);
           }
         } catch (e: any) {
           setSpeechError(`STT transcription failed: ${e.message}`);
