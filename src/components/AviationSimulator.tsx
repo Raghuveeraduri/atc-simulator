@@ -1754,69 +1754,61 @@ export default function AviationSimulator({ onSessionComplete, onBackToDashboard
     setTimeout(() => playATCVoice(initialAtc.atcCall), 600);
   };
 
-  // Evaluate the pilot's readback locally using string alignment and keywords
+  // Deterministic local instructor: checks required clearance elements and gives actionable corrections.
   const evaluateReadback = (said: string, expected: string, keywords: string[]): any => {
-    const cleanSaid = said.toLowerCase().replace(/[^a-z0-9\s]/g, '').trim();
-    const cleanExpected = expected.toLowerCase().replace(/[^a-z0-9\s]/g, '').trim();
-    
+    const normalize = (value: string) => value.toLowerCase().replace(/[^a-z0-9\\s]/g, ' ').replace(/\\s+/g, ' ').trim();
+    const cleanSaid = normalize(said);
+    const cleanExpected = normalize(expected);
+
     if (!cleanSaid) {
       return {
         accuracyScore: 0,
-        missingItems: ['Entire instruction readback'],
+        missingItems: ['Complete readback'],
         incorrectItems: [],
         phraseologyGrade: 'poor',
-        feedback: 'No transmission detected. Rehearse the clearance and read it back.',
+        feedback: 'No transmission detected. Listen to the instruction, plan your readback, then transmit again.',
         mandatoryItemsPresent: false
       };
     }
-    
-    const missing: string[] = [];
-    keywords.forEach(word => {
-      if (!cleanSaid.includes(word.toLowerCase())) {
-        missing.push(word);
-      }
-    });
 
-    const expectedCall = callsign.toLowerCase();
-    const hasCallsign = cleanSaid.includes(expectedCall) || cleanSaid.includes(expectedCall.slice(-3));
-    if (!hasCallsign) {
-      missing.push(`Callsign (${callsign})`);
-    }
+    const containsPhrase = (text: string, phrase: string) => {
+      const normalized = normalize(phrase);
+      if (!normalized) return true;
+      return (' ' + text + ' ').includes(' ' + normalized + ' ');
+    };
 
-    let score = 100;
-    if (missing.length > 0) {
-      score -= (missing.length * 15);
-    }
-    
-    const saidWords = cleanSaid.split(/\s+/);
-    const expectedWords = cleanExpected.split(/\s+/);
-    
-    let matches = 0;
-    saidWords.forEach(w => {
-      if (expectedWords.includes(w)) matches++;
-    });
-    
-    const wordOverlapScore = (matches / Math.max(expectedWords.length, 1)) * 100;
-    let accuracyScore = Math.max(0, Math.round((score * 0.6) + (wordOverlapScore * 0.4)));
-    if (missing.length === 0 && hasCallsign) {
-      accuracyScore = Math.max(85, accuracyScore);
-    }
+    const missing = keywords.filter(item => !containsPhrase(cleanSaid, item));
+    const expectedCall = normalize(callsign);
+    const callTokens = expectedCall.split(' ').filter(Boolean);
+    const shortCall = callTokens.slice(-3).join(' ');
+    const hasCallsign = containsPhrase(cleanSaid, expectedCall) || (shortCall.length > 0 && containsPhrase(cleanSaid, shortCall));
+    if (!hasCallsign) missing.push('Aircraft callsign: ' + callsign);
 
-    let grade: 'excellent' | 'good' | 'fair' | 'poor' = 'poor';
-    let feedback = '';
-    
-    if (accuracyScore >= 90) {
+    const expectedTokens = cleanExpected.split(' ').filter(Boolean);
+    const saidTokens = cleanSaid.split(' ').filter(Boolean);
+    const expectedSet = new Set(expectedTokens);
+    const matched = saidTokens.filter(token => expectedSet.has(token)).length;
+    const overlap = Math.min(100, Math.round((matched / Math.max(expectedTokens.length, 1)) * 100));
+    const completeness = Math.max(0, 100 - missing.length * 18);
+    const accuracyScore = Math.max(0, Math.round(completeness * 0.7 + overlap * 0.3));
+
+    const corrections = missing.length
+      ? 'You missed: ' + missing.join('; ') + '.'
+      : 'All required instruction elements and the aircraft identification were present.';
+    let grade: 'excellent' | 'good' | 'fair' | 'poor';
+    let feedback: string;
+    if (missing.length === 0 && accuracyScore >= 90) {
       grade = 'excellent';
-      feedback = 'Outstanding! Perfect standard phraseology and crisp delivery.';
+      feedback = 'Excellent readback. ' + corrections + ' Keep the same concise structure.';
     } else if (accuracyScore >= 75) {
       grade = 'good';
-      feedback = 'Good readback. Standard parameters were met but could be more precise.';
+      feedback = 'Nearly there. ' + corrections + ' Repeat the transmission with those items included.';
     } else if (accuracyScore >= 50) {
       grade = 'fair';
-      feedback = 'Fair attempt, but you missed key parts of the transmission. Review the expected format.';
+      feedback = 'Part of the clearance was lost. ' + corrections + ' Listen again and rebuild the readback in the same order.';
     } else {
       grade = 'poor';
-      feedback = 'Incorrect phraseology. Make sure to read back all runway and hold short clearances verbatim.';
+      feedback = 'This readback is not yet safe to accept. ' + corrections + ' Do not guess; ask ATC to repeat or clarify any instruction you did not understand.';
     }
 
     return {
@@ -1825,7 +1817,8 @@ export default function AviationSimulator({ onSessionComplete, onBackToDashboard
       incorrectItems: [],
       phraseologyGrade: grade,
       feedback,
-      mandatoryItemsPresent: missing.length === 0
+      mandatoryItemsPresent: missing.length === 0,
+      expectedReadback: expected
     };
   };
 
