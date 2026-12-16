@@ -1,0 +1,9 @@
+fastapi
+uvicorn[standard]
+python-multipart
+soundfile
+numpy
+transformers==4.55.4
+accelerate==1.16.0
+safetensors
+piper-tts
