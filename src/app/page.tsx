@@ -5,7 +5,7 @@ import {
   Radio, BookOpen, Trophy, Settings, Layout, Flame, Star, 
   Menu, X, Sparkles, Award, User, Volume2, ShieldAlert
 } from 'lucide-react';
-import DashboardView from '@/components/DashboardView';
+import AcademyPathView from '@/components/AcademyPathView';
 import AviationSimulator from '@/components/AviationSimulator';
 import LessonsView from '@/components/LessonsView';
 import type { UserProfile } from '@/types';
@@ -301,7 +301,7 @@ export default function Home() {
         )}
 
         {activeView === 'dashboard' && (
-          <DashboardView 
+          <AcademyPathView 
             userProfile={userProfile} 
             onNavigate={handleNavigate}
             onSelectMission={(missionId) => {
